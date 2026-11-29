@@ -44,7 +44,7 @@
 
     pages.forEach((pageItems, pageIndex) => {
       const page = document.createElement('section');
-      page.className = 'print-page hidden print:flex print:w-full print:box-border print:flex-col print:gap-[1mm] print:break-after-page print:px-[1mm] print:py-[1mm]';
+      page.className = 'print-page hidden print:flex print:w-full print:box-border print:flex-col print:gap-[1mm] print:px-[1mm] print:py-[1mm]';
 
       // Header diulang di setiap halaman agar PDF dua halaman tetap jelas.
       const header = document.getElementById('printHeader');
