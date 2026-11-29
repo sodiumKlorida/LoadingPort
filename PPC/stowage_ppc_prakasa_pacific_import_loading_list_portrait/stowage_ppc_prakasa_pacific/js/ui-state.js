@@ -51,37 +51,27 @@ function updateStowageContext() {
 }
 
 function save() {
-    // Simpan data utama terlebih dahulu. Jika storage ditolak/penuh, perubahan tetap
-    // tampil selama tab ini terbuka dan pengguna diberi peringatan yang spesifik.
-    const storageOk = safeStorageSet('stowageRecords', JSON.stringify(records));
-    safeStorageSet('stowageShip', $('shipName').value);
-    safeStorageSet('stowageVoyage', $('voyage').value);
-    safeStorageSet('stowageDate', $('stowageDate')?.value || '');
-    safeStorageSet('stowageLoadingPort', $('stowageLoadingPort')?.value || '');
-    safeStorageSet('stowageDestinationPort', $('stowageDestinationPort')?.value || '');
-
+    // api-bridge.js mengganti fungsi global ini dengan penyimpanan Laravel API.
+    // Body di bawah hanya dipakai jika bridge belum termuat, agar UI tetap konsisten.
     updateHeaderMeta();
     updateStowageContext();
     updateSummary();
     renderAvailableContainerCards();
-
-    // Tandai perubahan lokal. Request ke SheetDB hanya dilakukan saat
-    // pengguna menekan tombol Sinkronkan.
-    if (typeof queueCloudSave === 'function') {
-        queueCloudSave();
-    }
-
-    if (!storageOk && !storageWarningShown) {
-        storageWarningShown = true;
-        alert('Kontainer berhasil diletakkan pada tampilan, tetapi browser menolak penyimpanan permanen. Data hanya bertahan selama tab ini terbuka. Aktifkan izin penyimpanan situs atau buka aplikasi melalui localhost/hosting, bukan mode privat.');
-    }
 }
 
-$('shipName').value = safeStorageGet('stowageShip') || 'PRAKASA PACIFIC';
-$('voyage').value = safeStorageGet('stowageVoyage') || '';
-if ($('stowageDate')) $('stowageDate').value = safeStorageGet('stowageDate') || '';
-if ($('stowageLoadingPort')) $('stowageLoadingPort').value = safeStorageGet('stowageLoadingPort') || '';
-if ($('stowageDestinationPort')) $('stowageDestinationPort').value = safeStorageGet('stowageDestinationPort') || '';
+function setApiStatus(message, isError = false) {
+    const el = $('cloudSyncStatus');
+    if (!el) return;
+    el.textContent = message;
+    el.classList.toggle('text-rose-700', Boolean(isError));
+    el.classList.toggle('text-emerald-700', !isError);
+}
+
+$('shipName').value = 'PRAKASA PACIFIC';
+$('voyage').value = '';
+if ($('stowageDate')) $('stowageDate').value = '';
+if ($('stowageLoadingPort')) $('stowageLoadingPort').value = '';
+if ($('stowageDestinationPort')) $('stowageDestinationPort').value = '';
 updateHeaderMeta();
 updateStowageContext();
 

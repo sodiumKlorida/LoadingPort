@@ -69,24 +69,21 @@
             <!-- Card stack -->
             <div class="mx-auto flex w-full max-w-3xl flex-col gap-[clamp(14px,2.5dvh,28px)]">
 
-                <!-- BUTTON 1: PPC (DISABLED / DALAM PERBAIKAN) -->
-                <div
-                    role="button"
-                    aria-disabled="true"
-                    aria-label="PPC sedang dalam perbaikan sementara"
-                    tabindex="-1"
-                    onclick="triggerToast('Kapal PPC sedang dalam perbaikan sementara')"
-                    class="relative flex min-h-[clamp(150px,22dvh,210px)] w-full cursor-not-allowed select-none items-center justify-between gap-4 overflow-hidden rounded-2xl border border-sky-300/80 bg-sky-200/45 p-5 text-left shadow-md opacity-90 sm:p-8 md:min-h-[clamp(165px,24dvh,220px)] md:p-9">
+                <!-- BUTTON 1: PPC (ACTIVE) -->
+                <a
+                    href="PPC/stowage_ppc_prakasa_pacific_import_loading_list_portrait/stowage_ppc_prakasa_pacific/index.html"
+                    class="group relative flex min-h-[clamp(150px,22dvh,210px)] w-full items-center justify-between gap-4 overflow-hidden rounded-2xl border border-sky-400 bg-gradient-to-br from-sky-200 via-sky-300 to-sky-400 p-5 text-left shadow-md transition-all duration-300 ease-out hover:-translate-y-1 hover:from-sky-300 hover:via-sky-300 hover:to-sky-400 hover:shadow-xl active:translate-y-0 active:scale-[0.99] focus:outline-none focus-visible:ring-4 focus-visible:ring-sky-400/50 motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:p-8 md:min-h-[clamp(165px,24dvh,220px)] md:p-9">
 
-                    <!-- Decorative maritime wave -->
-                    <svg aria-hidden="true" class="pointer-events-none absolute -bottom-2 right-0 h-24 w-64 text-sky-400/20 md:w-72" viewBox="0 0 280 90" fill="currentColor">
+                    <!-- Shimmer + maritime wave -->
+                    <div aria-hidden="true" class="pointer-events-none absolute inset-0 bg-gradient-to-tr from-white/0 via-white/25 to-white/40 opacity-0 transition-opacity duration-300 group-hover:opacity-100"></div>
+                    <svg aria-hidden="true" class="pointer-events-none absolute -bottom-2 right-0 h-24 w-64 text-sky-950/[0.08] transition-colors duration-300 group-hover:text-sky-950/[0.13] md:w-72" viewBox="0 0 280 90" fill="currentColor">
                         <path d="M0 45 Q 35 20, 70 45 T 140 45 T 210 45 T 280 45 L 280 90 L 0 90 Z" />
                         <path d="M0 62 Q 35 42, 70 62 T 140 62 T 210 62 T 280 62 L 280 90 L 0 90 Z" opacity="0.6" />
                     </svg>
 
                     <div class="relative z-10 flex items-center gap-4 sm:gap-7 md:gap-8">
-                        <!-- Icon: cargo vessel (muted) -->
-                        <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-sky-300 bg-sky-200/90 text-sky-700/70 shadow-xs sm:h-16 sm:w-16 md:h-[72px] md:w-[72px]">
+                        <!-- Icon: cargo vessel -->
+                        <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-sky-400/60 bg-sky-100/90 text-sky-950 shadow-sm transition-colors duration-300 group-hover:bg-sky-950 group-hover:text-sky-200 sm:h-16 sm:w-16 md:h-[72px] md:w-[72px]">
                             <svg class="h-8 w-8 sm:h-10 sm:w-10 md:h-11 md:w-11" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M5 12V7.5A1.5 1.5 0 016.5 6h2A1.5 1.5 0 0110 7.5V12" />
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 6V4m0 4h1" />
@@ -98,32 +95,26 @@
                         </div>
 
                         <div class="min-w-0">
-                            <div class="mb-1.5 flex flex-wrap items-center gap-1.5 sm:gap-2">
-                                <span class="inline-flex items-center gap-1.5 rounded-full border border-sky-300 bg-sky-300/60 px-2.5 py-0.5 text-[10px] font-semibold text-sky-900 sm:text-xs">
-                                    <span class="h-1.5 w-1.5 rounded-full bg-sky-700"></span>
-                                    Vessel • PPC
-                                </span>
-                                <span class="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-100 px-2.5 py-0.5 text-[10px] font-semibold text-amber-800 sm:text-xs">
-                                    <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-amber-500"></span>
-                                    Dalam Perbaikan
-                                </span>
+                            <div class="mb-1.5 inline-flex items-center gap-2 rounded-full border border-sky-400/60 bg-sky-100/90 px-2.5 py-0.5 text-[10px] font-bold text-sky-950 sm:text-xs">
+                                <span class="h-1.5 w-1.5 rounded-full bg-sky-700"></span>
+                                Vessel • PPC
                             </div>
-                            <h2 class="font-['Plus_Jakarta_Sans',sans-serif] text-2xl font-extrabold tracking-tight text-sky-900/75 sm:text-3xl md:text-4xl">
+                            <h2 class="font-['Plus_Jakarta_Sans',sans-serif] text-2xl font-extrabold tracking-tight text-sky-950 sm:text-3xl md:text-4xl">
                                 PPC
                             </h2>
-                            <p class="mt-0.5 text-xs text-sky-800/70 sm:text-sm md:text-base">
+                            <p class="mt-0.5 text-xs font-medium text-sky-950/85 sm:text-sm md:text-base">
                                 Prakasa Pacific • Import Loading List
                             </p>
                         </div>
                     </div>
 
-                    <!-- Maintenance / lock indicator -->
-                    <div class="relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-sky-300 bg-sky-200 text-sky-700 sm:h-11 sm:w-11 md:h-12 md:w-12">
-                        <svg class="h-5 w-5 sm:h-6 sm:w-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M11.42 15.17L17.25 21A2.652 2.652 0 0021 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 11-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 004.486-6.336l-3.276 3.277a3.004 3.004 0 01-2.25-2.25l3.276-3.276a4.5 4.5 0 00-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085m-1.745 1.437L5.909 7.5H4.5L2.25 3.75l1.5-1.5L7.5 4.5v1.409l4.26 4.26m-1.745 1.437l1.745-1.437m6.615 8.206L15.75 15.75M4.867 19.125h.008v.008h-.008v-.008z" />
+                    <!-- Arrow indicator -->
+                    <div class="relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-sky-400/60 bg-sky-100/90 text-sky-950 shadow-xs transition-all duration-300 group-hover:translate-x-1 group-hover:bg-sky-950 group-hover:text-sky-200 sm:h-11 sm:w-11 md:h-12 md:w-12">
+                        <svg class="h-5 w-5 sm:h-6 sm:w-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
                         </svg>
                     </div>
-                </div>
+                </a>
 
                 <!-- BUTTON 2: LPC (ACTIVE) -->
                 <a
@@ -174,34 +165,8 @@
 
             </div>
 
-            <p class="mx-auto mt-5 text-center text-[11px] text-sky-800/60 sm:text-xs">
-                PPC akan tersedia kembali setelah proses perbaikan selesai.
-            </p>
         </main>
     </div>
-
-    <!-- Non-blocking toast notification -->
-    <div id="toast" role="status" aria-live="polite" class="pointer-events-none fixed bottom-6 right-6 z-50 flex max-w-[calc(100%_-_3rem)] translate-y-20 items-center gap-3 rounded-xl border border-sky-400/40 bg-sky-950 px-4 py-3 text-sm font-medium text-sky-100 opacity-0 shadow-lg transition-all duration-300 sm:bottom-8 sm:right-8">
-        <span class="h-2 w-2 shrink-0 rounded-full bg-sky-400"></span>
-        <span id="toast-message">Aksi dijalankan</span>
-    </div>
-
-    <script>
-        let toastTimeout;
-
-        function triggerToast(message) {
-            const toast = document.getElementById('toast');
-            const toastMessage = document.getElementById('toast-message');
-
-            toastMessage.textContent = message;
-            toast.classList.remove('translate-y-20', 'opacity-0');
-
-            clearTimeout(toastTimeout);
-            toastTimeout = setTimeout(() => {
-                toast.classList.add('translate-y-20', 'opacity-0');
-            }, 2500);
-        }
-    </script>
 
 </body>
 

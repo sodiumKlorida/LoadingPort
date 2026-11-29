@@ -288,6 +288,7 @@ $('bays').addEventListener('drop', (e) => {
         const is40 = c.feet.includes('40');
         const newItem = {
             id: String(Date.now()) + '-' + Math.random().toString(16).slice(2),
+            containerId: c.id || null,
             bay: targetBay,
             slot: targetSlot,
             cellNo: getCellNo(targetBay, targetSlot),
@@ -341,7 +342,7 @@ $('dbSelect').addEventListener('click', (e) => {
         selectDatabaseRecord();
     }
 });
-$('reloadDbBtn').addEventListener('click', () => loadDatabase(true));
+$('reloadDbBtn')?.addEventListener('click', () => loadDatabase(true));
 
 $('fFeet').addEventListener('change', (e) => {
     const bay = $('fBay').value === 'AH' ? 'AH' : Number($('fBay').value);
@@ -371,5 +372,10 @@ $('modal').addEventListener('click', (e) => {
 
 render(false);
 
-// Muat daftar kontainer langsung ke dock tetap di bagian atas.
-window.addEventListener('load', () => { ensureSidebarDatabaseLoaded(); });
+// api-bridge.js sudah memuat kontainer/voyage/plan saat halaman dibuka.
+// Hindari dua proses muat yang saling menimpa.
+window.addEventListener('load', () => {
+    if (databaseRows.length === 0 && !window.__stowageInitializing) {
+        ensureSidebarDatabaseLoaded();
+    }
+});

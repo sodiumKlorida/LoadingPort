@@ -48,10 +48,8 @@ function getBaySlotsWeight(bay, slotList) {
 }
 
 function normalizePort(v) {
-    const s = String(v || '').trim().toUpperCase();
-    if (s === 'SUB' || s.includes('SURABAYA')) return 'SUB';
-    if (s === 'WGP' || s.includes('WAINGAPU')) return 'WGP';
-    return s;
+    // Samakan dengan LPC: nama pelabuhan lengkap dikirim ke database Laravel.
+    return String(v || '').replace(/\s+/g, ' ').trim().toUpperCase();
 }
 
 function esc(v) {

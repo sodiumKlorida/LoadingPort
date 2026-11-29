@@ -3,52 +3,22 @@
 // =========================================================================
 async function ensureSidebarDatabaseLoaded(forceRefresh = false) {
     const statusEl = $('availableDbStatus');
-    const cardsEl = $('availableContainerCards');
 
     if (!forceRefresh && databaseRows.length > 0) {
-        mergeImportedContainersIntoPool();
         renderAvailableContainerCards();
         return;
     }
 
-    if (!forceRefresh) {
-        const cached = sessionStorage.getItem(DB_CACHE_KEY);
-        if (cached) {
-            databaseRows = JSON.parse(cached);
-            mergeImportedContainersIntoPool();
-            if (statusEl) statusEl.textContent = `${databaseRows.length} data tersedia (cache sesi).`;
-            renderAvailableContainerCards();
-            return;
-        }
-    }
-
-    if (statusEl) statusEl.textContent = 'Mengambil data kontainer...';
-    if (cardsEl) {
-        cardsEl.innerHTML = '<div class="rounded-xl border border-slate-200 bg-white p-4 text-center text-xs text-slate-500">Memuat daftar kontainer...</div>';
-    }
-
+    if (statusEl) statusEl.textContent = 'Mengambil daftar kontainer dari Laravel API...';
     await loadDatabase(forceRefresh);
-    mergeImportedContainersIntoPool();
     if (statusEl && databaseRows.length === 0) {
-        statusEl.textContent = 'Data container belum dapat dimuat / database kosong. Periksa koneksi dan SheetDB.';
+        statusEl.textContent = 'Data container belum dapat dimuat / database kosong. Periksa koneksi API Laravel.';
     }
     renderAvailableContainerCards();
 }
 
-function mergeImportedContainersIntoPool() {
-    try {
-        const imported = JSON.parse(safeStorageGet('stowageImportedContainersV1', '[]') || '[]');
-        const latestImported = dedupeImportedRows(imported);
-        let next = databaseRows.reduce((m,r)=>Math.max(m,Number(r.index)||0),-1)+1;
-        latestImported.forEach(r => {
-            const key=String(r.number||'').replace(/\s+/g,'').toUpperCase();
-            if(!key)return;
-            const existingIndex=databaseRows.findIndex(x=>String(x.number||'').replace(/\s+/g,'').toUpperCase()==key);
-            if(existingIndex>=0) databaseRows[existingIndex]={...databaseRows[existingIndex],...r,index:databaseRows[existingIndex].index};
-            else databaseRows.push({...r,index:next++});
-        });
-    } catch (e) { console.warn('Cache import tidak dapat digabung:', e); }
-}
+// Kompatibilitas: tidak ada lagi gabungan cache lokal; sumber data adalah Laravel API.
+function mergeImportedContainersIntoPool() { return; }
 
 function renderAvailableContainerCards() {
     const cardsEl = $('availableContainerCards');
@@ -87,7 +57,7 @@ function renderAvailableContainerCards() {
     if (filteredRows.length === 0) {
         cardsEl.innerHTML = `
             <div class="rounded-xl border border-dashed border-slate-300 bg-white p-4 text-center text-xs text-slate-500">
-                ${databaseRows.length === 0 ? 'Data kontainer belum dapat dimuat atau database kosong. Periksa koneksi/API SheetDB.' : 'Tidak ada kontainer tersedia yang cocok.'}
+                ${databaseRows.length === 0 ? 'Data kontainer belum dapat dimuat atau database kosong. Periksa koneksi API Laravel.' : 'Tidak ada kontainer tersedia yang cocok.'}
             </div>
         `;
         return;
@@ -193,97 +163,130 @@ $('availableContainerCards')?.addEventListener('dragend', () => {
 $('tonnageSort')?.addEventListener('change', (e) => { sidebarTonnageSort = e.target.value || 'none'; renderAvailableContainerCards(); });
 
 
-// Import Loading List Excel sheet LL: nomor baru saja ditambahkan ke dock lokal.
-const IMPORT_CACHE_KEY='stowageImportedContainersV1';
-const normImportNo=v=>String(v??'').toUpperCase().replace(/\s+/g,'').trim();
-const importKey=v=>String(v??'').toLowerCase().replace(/[^a-z0-9]/g,'');
-function dedupeImportedRows(rows){
- const latest=new Map();
- (Array.isArray(rows)?rows:[]).forEach(r=>{
-  const key=normImportNo(r?.number);
-  if(key) latest.set(key,{...r,number:key});
- });
- return [...latest.values()];
-}
-async function importLoadingList(file){
- if(!window.XLSX) throw new Error('Pembaca Excel belum termuat. Periksa koneksi lalu muat ulang.');
- const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});
- const sheet=wb.Sheets[wb.SheetNames.find(n=>n.toLowerCase()==='ll')||wb.SheetNames[0]];
- const rows=XLSX.utils.sheet_to_json(sheet,{header:1,defval:''});
- const hi=rows.findIndex(r=>r.some(c=>importKey(c)==='nocontainer'));
- if(hi<0) throw new Error('Header NO CONTAINER tidak ditemukan pada sheet LL.');
- const hs=rows[hi].map(importKey), ix=(...names)=>hs.findIndex(h=>names.includes(h));
- const findRemarkIndex=()=>hs.findIndex(h=>h.includes('remark')||h.includes('keterangan')||h.includes('catatan')||h.includes('note'));
- const c={no:ix('nocontainer','nomorcontainer','nomorkontainer','containernumber','container'),ton:ix('tonase','weight','berat'),desc:ix('description','deskripsi','keterangandescription'),seal:ix('seal'),twenty:ix('20','20ft','20feet'),forty:ix('40','40ft','40feet'),remarks:ix('remarks','remark','keterangan','catatan','note')>=0?ix('remarks','remark','keterangan','catatan','note'):findRemarkIndex()};
- const incoming=new Map();
- const dataRowCount=Math.max(0,rows.length-hi-1);
- rows.slice(hi+1).forEach(r=>{
-  const number=normImportNo(r[c.no]);
-  if(!number)return;
-  const forty=c.forty>=0?r[c.forty]:'';
-  const twenty=c.twenty>=0?r[c.twenty]:'';
-  const is40=String(forty).trim()!==''&&String(forty).trim()!=='-'&&Number(forty)!==0;
-  const is20=String(twenty).trim()!==''&&String(twenty).trim()!=='-'&&Number(twenty)!==0;
-  incoming.set(number,{number,weight:c.ton>=0?String(r[c.ton]??'').replace(',','.').trim():'',type:'DC',feet:is40?'40 FT':(is20?'20 FT':'20 FT'),loadingPort:normalizePort($('stowageLoadingPort')?.value||''),port:normalizePort($('stowageDestinationPort')?.value||''),description:c.desc>=0?String(r[c.desc]||''):'',seal:c.seal>=0?String(r[c.seal]||''):'',remarks:c.remarks>=0?String(r[c.remarks]??'').trim():'',source:'IMPORT'});
- });
- const seen=new Set([...databaseRows.map(r=>normImportNo(r.number)), ...records.map(r=>normImportNo(r.number))]);
- const fresh=[...incoming.values()].filter(r=>!seen.has(normImportNo(r.number)));
- let saved=[];try{saved=JSON.parse(safeStorageGet(IMPORT_CACHE_KEY,'[]')||'[]');}catch{}
- const savedMap=new Map(saved.map(r=>[normImportNo(r.number),r]).filter(([k])=>k));
- incoming.forEach(r=>savedMap.set(normImportNo(r.number),r));
- const savedLatest=dedupeImportedRows([...savedMap.values()]);
- const existingSavedKeys=new Set(saved.map(r=>normImportNo(r.number)));
- const added=fresh.filter(r=>!existingSavedKeys.has(normImportNo(r.number)));
- safeStorageSet(IMPORT_CACHE_KEY,JSON.stringify(savedLatest));
- let next=databaseRows.reduce((m,r)=>Math.max(m,Number(r.index)||0),-1)+1;
- incoming.forEach(r=>{
-  const key=normImportNo(r.number);
-  const existingIndex=databaseRows.findIndex(x=>String(x.source||'').toUpperCase()==='IMPORT'&&normImportNo(x.number)==key);
-  if(existingIndex>=0) databaseRows[existingIndex]={...databaseRows[existingIndex],...r,index:databaseRows[existingIndex].index};
- });
- added.forEach(r=>databaseRows.push({...r,index:next++}));
- try{sessionStorage.setItem(DB_CACHE_KEY,JSON.stringify(databaseRows));}catch{}
- const skipped=dataRowCount-incoming.size;
- renderAvailableContainerCards();
- if($('availableDbStatus'))$('availableDbStatus').textContent=`Import: ${incoming.size} unik, ${skipped} duplikat/dilewati.`;
- return {added:added.length,skipped,unique:incoming.size};
-}
-$('importContainerBtn')?.addEventListener('click',()=>$('importContainerFile')?.click());
-$('importContainerFile')?.addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;try{const r=await importLoadingList(f);alert(`Import berhasil: ${r.unique} kontainer unik; ${r.skipped} duplikat/dilewati. ${r.added} kontainer baru ditambahkan ke dock.`);}catch(err){alert('Import gagal: '+err.message);console.error(err);}finally{e.target.value='';}});
+// Import Loading List Excel sheet LL langsung ke database Laravel (sama seperti LPC).
+const normImportNo = (v) => String(v ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+const importKey = (v) => String(v ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+const isIsoContainerNo = (v) => /^[A-Z]{4}\d{7}$/.test(normImportNo(v));
 
-$('uploadContainerDbBtn')?.addEventListener('click',async ()=>{
- const statusEl=$('availableDbStatus');
- let imported=[];
- try{imported=dedupeImportedRows(JSON.parse(safeStorageGet(IMPORT_CACHE_KEY,'[]')||'[]'));}catch{}
- if(!imported.length){alert('Belum ada data impor Loading List. Import Excel terlebih dahulu.');return;}
- if(!SHEETDB_API_URL){alert('Endpoint CONTAINER_DATABASE belum dikonfigurasi.');return;}
- if(!confirm(`Unggah ${imported.length} kontainer unik hasil import ke CONTAINER_DATABASE?`))return;
- const button=$('uploadContainerDbBtn');
- if(button){button.disabled=true;button.textContent='Mengunggah...';}
- if(statusEl)statusEl.textContent=`Mengunggah ${imported.length} data database...`;
- try{
-  const data=imported.map(r=>({
-   'Nomor Container':r.number,
-   'Pelabuhan Awal':r.loadingPort||normalizePort($('stowageLoadingPort')?.value||''),
-   'Pelabuhan Tujuan':r.port||normalizePort($('stowageDestinationPort')?.value||''),
-   'Berat':r.weight||'',
-   'Type':r.type||'DC',
-   'Feet':r.feet||'20 FT',
-   'Description':r.description||'',
-   'Seal':r.seal||'',
-   'Remarks':r.remarks||'',
-   'Source':r.source||'IMPORT'
-  }));
-  const response=await fetch(SHEETDB_API_URL,{method:'POST',mode:'cors',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({data})});
-  if(!response.ok){const detail=await response.text().catch(()=>'');throw new Error(`SheetDB HTTP ${response.status}${detail?': '+detail.slice(0,180):''}`);}
-  alert(`Berhasil mengunggah ${data.length} kontainer unik ke CONTAINER_DATABASE.`);
-  if(statusEl)statusEl.textContent=`${data.length} data impor siap di database`;
-  await ensureSidebarDatabaseLoaded(true);
- }catch(err){
-  console.error('Unggah CONTAINER_DATABASE gagal:',err);
-  alert('Unggah database gagal: '+err.message);
-  if(statusEl)statusEl.textContent='Unggah database gagal';
- }finally{
-  if(button){button.disabled=false;button.textContent='Unggah DB';}
- }
+async function importLoadingList(file) {
+    if (!window.XLSX) throw new Error('Pembaca Excel belum termuat. Periksa koneksi lalu muat ulang.');
+    if (!window.StowageAPI?.importContainers) throw new Error('Endpoint import Laravel belum tersedia. Muat ulang halaman.');
+
+    const wb = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: false });
+    const sheetName = wb.SheetNames.find(n => n.trim().toLowerCase() === 'll');
+    if (!sheetName) throw new Error('Sheet LL tidak ditemukan. Import dibatalkan agar tidak membaca sheet yang salah.');
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, defval: '', raw: false });
+    const headerIndex = rows.findIndex(row =>
+        row.some(cell => ['nocontainer', 'containerno', 'nomorcontainer', 'nomorkontainer'].includes(importKey(cell)))
+    );
+    if (headerIndex < 0) throw new Error('Header NO CONTAINER tidak ditemukan pada sheet LL.');
+
+    const headers = rows[headerIndex].map(importKey);
+    const findCol = (...keys) => headers.findIndex(h => keys.includes(h));
+    const col = {
+        no: findCol('nocontainer', 'containerno', 'nomorcontainer', 'nomorkontainer'),
+        weight: findCol('tonase', 'weight', 'berat'),
+        description: findCol('description', 'deskripsi'),
+        seal: findCol('seal', 'sealno', 'nomorseal'),
+        size20: findCol('20', '20ft', '20feet'),
+        size40: findCol('40', '40ft', '40feet'),
+        remarks: findCol('remarks', 'remark', 'keterangan', 'catatan', 'note')
+    };
+    if (col.no < 0) throw new Error('Kolom NO CONTAINER tidak ditemukan.');
+
+    const containers = [];
+    let ignoredNonContainer = 0;
+    let invalidSize = 0;
+    const seen = new Set();
+
+    for (const row of rows.slice(headerIndex + 1)) {
+        const rawNo = String(row[col.no] ?? '').trim();
+        if (!rawNo) continue;
+        const number = normImportNo(rawNo);
+        if (!isIsoContainerNo(number)) { ignoredNonContainer++; continue; }
+
+        const val20 = col.size20 >= 0 ? Number(String(row[col.size20] ?? '').replace(',', '.')) : 0;
+        const val40 = col.size40 >= 0 ? Number(String(row[col.size40] ?? '').replace(',', '.')) : 0;
+        const sizeFt = val40 > 0 ? 40 : val20 > 0 ? 20 : 0;
+        if (!sizeFt) { invalidSize++; continue; }
+        if (seen.has(number)) continue;
+        seen.add(number);
+
+        const weightText = col.weight >= 0 ? String(row[col.weight] ?? '').replace(',', '.').trim() : '';
+        containers.push({
+            number,
+            feet: `${sizeFt} FT`,
+            type: 'DC',
+            weight: weightText && Number.isFinite(Number(weightText)) ? Number(weightText) : 0,
+            description: col.description >= 0 ? String(row[col.description] ?? '').trim() : '',
+            seal: col.seal >= 0 ? String(row[col.seal] ?? '').trim() : '',
+            remarks: col.remarks >= 0 ? String(row[col.remarks] ?? '').trim() : '',
+            loadingPort: normalizePort($('stowageLoadingPort')?.value || ''),
+            port: normalizePort($('stowageDestinationPort')?.value || '')
+        });
+    }
+
+    if (!containers.length) {
+        throw new Error(`Tidak ada kontainer valid. Sheet: ${sheetName}; header di baris ${headerIndex + 1}; baris non-kontainer: ${ignoredNonContainer}; ukuran tidak terbaca: ${invalidSize}.`);
+    }
+
+    const preview = `Preview Import Loading List\nSheet: ${sheetName}\nKontainer valid: ${containers.length}\nBaris non-kontainer: ${ignoredNonContainer}\nUkuran tidak valid/kosong: ${invalidSize}\n\nLanjutkan simpan ke database Laravel?`;
+    if (!window.confirm(preview)) return { cancelled: true, total: containers.length };
+
+    const result = await window.StowageAPI.importContainers(containers);
+    const counts = result.data || {};
+    await window.loadDatabaseFromLaravel(true);
+    renderAvailableContainerCards();
+
+    const added = Number(counts.inserted || 0);
+    const skipped = Number(counts.skipped_duplicates || 0);
+    const failed = Number(counts.failed || 0);
+    const summary = `Import selesai. Total valid: ${containers.length}; berhasil disimpan: ${added}; duplikat: ${skipped}; gagal: ${failed}; non-kontainer: ${ignoredNonContainer}; ukuran tidak valid: ${invalidSize}.`;
+    if ($('availableDbStatus')) $('availableDbStatus').textContent = `${databaseRows.length} kontainer dimuat dari Laravel`;
+    return { added, skipped, failed, ignoredNonContainer, invalidSize, total: containers.length, summary };
+}
+
+$('importContainerBtn')?.addEventListener('click', () => $('importContainerFile')?.click());
+$('importContainerFile')?.addEventListener('change', async (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    try {
+        const result = await importLoadingList(file);
+        if (!result.cancelled) alert(result.summary);
+    } catch (err) {
+        alert(`Import gagal: ${err.message}`);
+        console.error('[Import Loading List]', err);
+    } finally {
+        event.target.value = '';
+    }
+});
+
+// Tombol aksi dock: segarkan voyage/plan + kontainer dari Laravel API.
+$('refreshApiBtn')?.addEventListener('click', async () => {
+    const button = $('refreshApiBtn');
+    if (button) button.disabled = true;
+    try {
+        await window.refreshAllLaravelData?.();
+        renderAvailableContainerCards();
+    } catch (err) {
+        alert(`Gagal menyegarkan data dari Laravel API: ${err.message}`);
+    } finally {
+        if (button) button.disabled = false;
+    }
+});
+
+// Tombol sinkron: minta kondisi posisi terbaru dari Laravel API.
+$('manualCloudSyncBtn')?.addEventListener('click', async () => {
+    const button = $('manualCloudSyncBtn');
+    const original = button?.textContent;
+    if (button) button.disabled = true;
+    try {
+        await window.syncStowageNow?.();
+        render(true);
+        updateSummary();
+    } catch (err) {
+        setApiStatus(`Sinkron gagal: ${err.message}`, true);
+    } finally {
+        if (button) { button.disabled = false; button.textContent = original; }
+    }
 });

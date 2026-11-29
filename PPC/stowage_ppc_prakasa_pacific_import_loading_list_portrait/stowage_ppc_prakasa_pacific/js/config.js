@@ -1,5 +1,19 @@
-const SHEETDB_API_URL = 'https://sheetdb.io/api/v1/7bh7fxoh4afcw?sheet=CONTAINER_DATABASE';
-const DB_CACHE_KEY = 'stowageSheetDbCacheV2';
+// Database utama memakai API Laravel yang sama dengan LPC (lihat api-bridge.js).
+const VALID_SIZE_LABELS = ['20 FT', '40 FT'];
+
+function normalizeSizeLabel(value) {
+    const ft = Number(String(value ?? '').match(/\d+/)?.[0] || 20);
+    const label = `${ft} FT`;
+    return VALID_SIZE_LABELS.includes(label) ? label : '20 FT';
+}
+
+function sizeFtFromLabel(value) {
+    return Number(normalizeSizeLabel(value).replace(/\D/g, ''));
+}
+
+function isSingleCellSize(value) {
+    return sizeFtFromLabel(value) === 20;
+}
 
 let databaseRows = [];
 let selectedDatabaseRow = null;
@@ -61,14 +75,7 @@ function uniqueStowageRecords(items) {
     return [...unique.values()];
 }
 let storageWarningShown = false;
-let records = (() => {
-    try {
-        const parsed = JSON.parse(safeStorageGet('stowageRecords', '[]') || '[]');
-        return Array.isArray(parsed) ? uniqueStowageRecords(parsed) : [];
-    } catch (err) {
-        console.error('Data stowage tersimpan tidak valid:', err);
-        return [];
-    }
-})();
+// Posisi berasal dari Laravel API, bukan dari penyimpanan lokal browser.
+let records = [];
 const $ = (id) => document.getElementById(id);
 

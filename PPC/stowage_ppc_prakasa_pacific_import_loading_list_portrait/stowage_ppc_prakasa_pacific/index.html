@@ -289,8 +289,8 @@
                         <summary class="container-dock-actions-toggle">Aksi</summary>
                         <div class="container-dock-actions-menu">
                             <button type="button" id="refreshSidebarDbBtn" class="container-dock-action">Refresh DB</button>
-                            <button type="button" id="uploadContainerDbBtn" class="container-dock-action">Unggah DB</button>
-                            <button type="button" id="manualCloudSyncBtn" disabled class="container-dock-sync">↥ Unggah</button>
+                            <button type="button" id="refreshApiBtn" class="container-dock-action">Refresh Voyage/Plan</button>
+                            <button type="button" id="manualCloudSyncBtn" class="container-dock-sync">↻ Sinkron</button>
                             <button type="button" id="resetAllBtn"
                                 class="container-dock-action border-rose-200 text-rose-700 hover:bg-rose-50"
                                 title="Pilih reset konten Bay atau semua data">Reset Data</button>
@@ -513,7 +513,10 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script src="js/config.js"></script>
+    <script>
+        window.STOWAGE_API_BASE = 'https://wrench-regular-glitzy.ngrok-free.dev/api';
+    </script>
+    <script src="js/config.js"></script>
     <script src="js/ui-state.js"></script>
     <script src="js/stowage-rules.js"></script>
     <script src="js/drag-state.js"></script>
@@ -522,7 +525,7 @@
     <script src="js/database.js"></script>
     <script src="js/modal.js"></script>
     <script src="js/app.js"></script>
-    <script src="js/cloud-sync.js"></script>
+    <script src="js/api-bridge.js"></script>
     <script src="js/print-layout.js"></script>
 </body>
 

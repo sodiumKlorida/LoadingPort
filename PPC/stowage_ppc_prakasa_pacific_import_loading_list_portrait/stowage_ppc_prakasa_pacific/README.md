@@ -1,6 +1,15 @@
-# Stowage Plan PPC – Sinkronisasi bersama (Vercel + Google Sheets)
+# Stowage Plan PPC – Sinkronisasi bersama (Vercel + Laravel API)
 
-## 1. Buat tab baru di Google Sheets
+## Revisi database Laravel (samakan dengan LPC, layout PPC tetap dipertahankan)
+- `js/api-bridge.js` sekarang dipakai PPC untuk membaca/menyimpan **voyage, plan, master kontainer, dan posisi** ke database Laravel yang sama dengan LPC. `window.STOWAGE_API_BASE` di `index.html` dapat diubah tanpa menyunting kode JS.
+- `js/cloud-sync.js` dan `api/sheetdb.js` **tidak lagi dipakai** (file sengaja dibiarkan sebagai arsip). Seluruh perubahan posisi tersimpan otomatis lewat `PUT /plans/{plan}/positions`, bukan SheetDB.
+- Import Excel (`sheet LL`) langsung mengirim ke `POST /containers/import`; tombol dock sekarang **Refresh Voyage/Plan** dan **↻ Sinkron** (mengambil posisi terbaru dari server).
+- Reset Data memakai endpoint Laravel: kosongkan posisi plan aktif atau hapus semua kontainer lalu kosongkan posisi.
+- Karena layout PPC berbeda, `api-bridge.js` memetakan **AFTER HATCH (bay `AH`) → bay `99`** dan **Tier tampilan `84/82` → tier API `10/8`** saat menyimpan, lalu mengembalikan `99` menjadi `AH` saat membaca. Layout, cetak portrait, dan `CELL_LAYOUT` tidak diubah.
+- Bridge otomatis mengutamakan voyage/plan yang namanya mengandung `PPC` bila tersedia. Jika PPC dan LPC memakai plan yang sama, dua layout akan bertabrakan; sebaiknya buat voyage/plan terpisah untuk PPC.
+- Podok/status koneksi memakai elemen `cloudSyncStatus` yang kini menampilkan status Laravel API.
+
+## 1. Buat tab baru di Google Sheets (arsip SheetDB, tidak dipakai aplikasi)
 Gunakan spreadsheet yang sama dengan database `CONTAINER_DATABASE`, lalu tambahkan tab bernama **STOWAGE_POSITIONS**.
 
 Baris pertama (header) harus persis seperti ini:

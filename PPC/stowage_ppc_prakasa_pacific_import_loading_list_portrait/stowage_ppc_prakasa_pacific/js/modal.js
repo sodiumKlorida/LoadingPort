@@ -163,116 +163,15 @@ function closeModal() {
 }
 
 async function loadDatabase(forceRefresh = false) {
+    // api-bridge.js mengganti fungsi global ini dengan loader Laravel API.
+    // Fallback ini hanya dipakai bila bridge belum termuat.
     const status = $('dbStatus');
-    const select = $('dbSelect');
-
-    if (!SHEETDB_API_URL) {
-        if (status) status.textContent = 'URL SheetDB belum dikonfigurasi.';
-        if (select) select.innerHTML = '<option value="">URL SheetDB belum dikonfigurasi</option>';
+    if (status) status.textContent = 'Menunggu koneksi Laravel API...';
+    if (typeof window.loadDatabaseFromLaravel === 'function') {
+        await window.loadDatabaseFromLaravel(forceRefresh);
         return;
     }
-
-    if (!forceRefresh) {
-        const cached = sessionStorage.getItem(DB_CACHE_KEY);
-        if (cached) {
-            try {
-                databaseRows = JSON.parse(cached);
-                filterDatabase();
-                if (status) status.textContent = `${databaseRows.length} data kontainer siap dipilih (cache).`;
-                return;
-            } catch (cacheError) {
-                sessionStorage.removeItem(DB_CACHE_KEY);
-            }
-        }
-    }
-
-    if (status) status.textContent = 'Mengambil data dari SheetDB (CONTAINER_DATABASE)...';
-    if (select) select.innerHTML = '<option value="">Memuat...</option>';
-
-    try {
-        // SheetDB mengembalikan JSON. mode:'cors' meminta browser memproses
-        // header Access-Control-Allow-Origin dari server; jangan gunakan no-cors
-        // karena respons opaque tidak bisa dibaca oleh JavaScript.
-        const url = new URL(SHEETDB_API_URL);
-        url.searchParams.set('sheet', 'CONTAINER_DATABASE');
-        if (forceRefresh) url.searchParams.set('_', String(Date.now()));
-
-        const response = await fetch(url.toString(), {
-            method: 'GET',
-            mode: 'cors',
-            headers: { 'Accept': 'application/json' },
-            cache: forceRefresh ? 'no-store' : 'default'
-        });
-
-        if (!response.ok) {
-            const detail = await response.text().catch(() => '');
-            throw new Error(`SheetDB HTTP ${response.status}${detail ? ': ' + detail.slice(0, 180) : ''}`);
-        }
-
-        const payload = await response.json();
-        if (!Array.isArray(payload)) {
-            throw new Error('Format respons SheetDB tidak sesuai: seharusnya JSON berupa array baris.');
-        }
-
-        // Normalisasi nama kolom agar aman terhadap kapitalisasi/spasi header SheetDB.
-        const getField = (row, names) => {
-            const normalized = {};
-            Object.keys(row || {}).forEach((key) => {
-                normalized[String(key).trim().toLowerCase()] = row[key];
-            });
-            for (const name of names) {
-                const value = normalized[name.toLowerCase()];
-                if (value !== undefined && value !== null) return value;
-            }
-            return '';
-        };
-
-        const latestDatabaseRows = new Map();
-        payload
-            .map((row, i) => ({
-                raw: row,
-                index: i,
-                number: String(getField(row, ['Nomor Container', 'Nomor Kontainer', 'Container Number'])).trim(),
-                loadingPort: normalizePort(String(getField(row, ['Pelabuhan Awal', 'Loading Port'])).trim()),
-                port: normalizePort(String(getField(row, ['Pelabuhan Tujuan', 'Port of Destination', 'Discharge Port'])).trim()),
-                weight: String(getField(row, ['Berat', 'Weight'])).replace(',', '.').trim(),
-                type: String(getField(row, ['Type', 'Tipe', 'Type Container', 'Jenis']) || 'DC').trim().toUpperCase(),
-                feet: String(getField(row, ['Feet', 'Ukuran', 'Size']) || '20 FT').trim().toUpperCase(),
-                description: String(getField(row, ['Description', 'Deskripsi'])).trim(),
-                seal: String(getField(row, ['Seal'])).trim(),
-                remarks: String(getField(row, ['Remarks', 'Remark', 'Keterangan', 'Catatan', 'Note'])).trim(),
-                source: String(getField(row, ['Source'])).trim()
-            }))
-            .filter((row) => row.number)
-            .forEach((row) => latestDatabaseRows.set(String(row.number).replace(/\s+/g,'').toUpperCase(), row));
-        databaseRows = [...latestDatabaseRows.values()];
-
-        // Gabungkan data import lokal dan utamakan baris import terbaru untuk nomor yang sama.
-        try {
-            const imported = JSON.parse(safeStorageGet('stowageImportedContainersV1', '[]') || '[]');
-            let nextIndex = databaseRows.reduce((m,r)=>Math.max(m,Number(r.index)||0),-1)+1;
-            const latestImported = new Map();
-            imported.forEach(r => {
-                const key=String(r.number||'').replace(/\s+/g,'').toUpperCase();
-                if(key) latestImported.set(key,r);
-            });
-            latestImported.forEach((r,key) => {
-                const existingIndex=databaseRows.findIndex(x=>String(x.number||'').replace(/\s+/g,'').toUpperCase()==key);
-                if(existingIndex>=0) databaseRows[existingIndex]={...databaseRows[existingIndex],...r,index:databaseRows[existingIndex].index};
-                else databaseRows.push({...r,index:nextIndex++});
-            });
-        } catch (mergeError) { console.warn('Import lokal tidak dapat digabung:', mergeError); }
-        sessionStorage.setItem(DB_CACHE_KEY, JSON.stringify(databaseRows));
-        filterDatabase();
-        if (status) status.textContent = `${databaseRows.length} data kontainer dimuat dari SheetDB.`;
-    } catch (err) {
-        console.error('SheetDB load error:', err);
-        const message = err instanceof TypeError
-            ? 'Gagal mengakses SheetDB. Periksa koneksi internet dan izin CORS dari SheetDB; jangan membuka file melalui mode no-cors.'
-            : err.message;
-        if (status) status.textContent = 'Gagal memuat: ' + message;
-        if (select) select.innerHTML = '<option value="">Data tidak dapat dimuat</option>';
-    }
+    if (status) status.textContent = 'Laravel API belum tersedia. Periksa api-bridge.js.';
 }
 
 function setSourceTabUI(mode) {
@@ -423,6 +322,7 @@ function submitContainer(e) {
     }
     const item = {
         id: id || String(Date.now()) + '-' + Math.random().toString(16).slice(2),
+        containerId: old?.containerId || selectedDatabaseRow?.id || databaseRows.find((x) => String(x.number || '').trim().toUpperCase() === number)?.id || null,
         bay,
         slot,
         cellNo: getCellNo(bay, slot),
@@ -449,7 +349,7 @@ function submitContainer(e) {
         handleContainerSearch(false);
     } catch (err) {
         console.error(err);
-        alert('Data gagal disimpan di browser. Periksa izin penyimpanan browser.');
+        alert(`Data gagal disimpan ke Laravel API: ${err.message}`);
     }
 }
 
@@ -500,122 +400,61 @@ function closeResetChoice() {
     $('resetAllBtn').focus();
 }
 
-async function deleteAllMasterContainers() {
-    const url = new URL(SHEETDB_API_URL);
-    url.pathname = `${url.pathname.replace(/\/+$/, '')}/all`;
-    url.search = '';
-    url.searchParams.set('sheet', 'CONTAINER_DATABASE');
-
-    const response = await fetch(url.toString(), { method: 'DELETE', mode: 'cors' });
-    const body = await response.text();
-    if (!response.ok) {
-        throw new Error(`SheetDB HTTP ${response.status}${body ? `: ${body}` : ''}`);
-    }
-
-    if (!body) return null;
-    try {
-        const result = JSON.parse(body);
-        const deletedCount = Number(result.deleted);
-        return Number.isFinite(deletedCount) ? deletedCount : null;
-    } catch (err) {
-        console.warn('Jumlah baris terhapus tidak dapat dibaca dari respons SheetDB:', err);
-        return null;
-    }
-}
-
 async function applyReset(clearMasterDatabase) {
     if (resetInProgress) return;
-    if (!cloudReady) {
-        showResetStatus('Data server belum selesai dimuat. Tunggu sebentar lalu coba lagi.');
-        return;
-    }
-    if (cloudBusy) {
-        showResetStatus('Sinkronisasi sedang berjalan. Coba lagi setelah proses tersebut selesai.');
+
+    const resetContainers = window.resetAllContainers || window.resetImportedContainers;
+    if (typeof window.clearBayPositions !== 'function' || typeof resetContainers !== 'function') {
+        showResetStatus('Koneksi Laravel API belum siap. Tunggu sebentar lalu coba lagi.');
         return;
     }
 
     const previousRecords = records;
     const previousSearch = $('search').value;
-    const previousVoyage = {
-        shipName: $('shipName').value,
-        voyage: $('voyage').value,
-        stowageDate: $('stowageDate').value,
-        stowageLoadingPort: $('stowageLoadingPort').value,
-        stowageDestinationPort: $('stowageDestinationPort').value
-    };
 
     setResetProcessing(true);
-    showResetStatus('Menyimpan snapshot Bay kosong ke server...', false);
+    showResetStatus('Mengosongkan konten Bay di database Laravel...', false);
 
+    // Jangan panggil save(): bridge akan mengirim posisi lama kembali ke server.
     records = [];
-    if (clearMasterDatabase) {
-        $('shipName').value = 'PRAKASA PACIFIC';
-        $('voyage').value = '';
-        $('stowageDate').value = '';
-        $('stowageLoadingPort').value = '';
-        $('stowageDestinationPort').value = '';
-    }
     $('search').value = '';
     handleContainerSearch(false);
-    save();
+    updateSummary();
+    renderAvailableContainerCards();
 
     try {
-        await pushResetSnapshot();
+        if (clearMasterDatabase) {
+            showResetStatus('Menghapus semua kontainer dari database Laravel...', false);
+            await resetContainers();
+            databaseRows = [];
+            selectedDatabaseRow = null;
+            if (typeof window.refreshAllLaravelData === 'function') {
+                await window.refreshAllLaravelData();
+            } else if (typeof ensureSidebarDatabaseLoaded === 'function') {
+                await ensureSidebarDatabaseLoaded(true);
+            }
+        }
+        await window.clearBayPositions();
+        handleContainerSearch(false);
+        updateSummary();
+        renderAvailableContainerCards();
+        showResetStatus(
+            clearMasterDatabase
+                ? `Semua kontainer dan posisi Bay berhasil dihapus dari database Laravel. ${databaseRows.length} kontainer tersisa.`
+                : 'Konten Bay berhasil dikosongkan dan tersimpan ke database Laravel. Database kontainer dan voyage tetap ada.',
+            false
+        );
+        $('cancelResetChoiceBtn').textContent = 'Tutup';
     } catch (err) {
         records = previousRecords;
         $('search').value = previousSearch;
-        $('shipName').value = previousVoyage.shipName;
-        $('voyage').value = previousVoyage.voyage;
-        $('stowageDate').value = previousVoyage.stowageDate;
-        $('stowageLoadingPort').value = previousVoyage.stowageLoadingPort;
-        $('stowageDestinationPort').value = previousVoyage.stowageDestinationPort;
-        save();
         handleContainerSearch(false);
-        showResetStatus(`Snapshot kosong tidak dapat dikonfirmasi ke server. Tampilan lokal dikembalikan; periksa SheetDB sebelum mencoba lagi. ${err.message}`);
-        setResetProcessing(false);
-        return;
-    }
-
-    if (clearMasterDatabase) {
-        let deletedCount;
-        try {
-            deletedCount = await deleteAllMasterContainers();
-        } catch (err) {
-            showResetStatus(`Konten Bay sudah dikosongkan di server, tetapi database master gagal dihapus dan tetap dipertahankan. ${err.message}`);
-            setResetProcessing(false);
-            return;
-        }
-
-        databaseRows = [];
-        selectedDatabaseRow = null;
-        const sidebarSearch = $('sidebarContainerSearch');
-        if (sidebarSearch) sidebarSearch.value = '';
-        const databaseSearch = $('dbSearch');
-        if (databaseSearch) databaseSearch.value = '';
-        const importedCacheRemoved = safeStorageRemove('stowageImportedContainersV1');
-        let databaseCacheRemoved = true;
-        try {
-            sessionStorage.removeItem(DB_CACHE_KEY);
-        } catch (err) {
-            databaseCacheRemoved = false;
-            console.error('Cache database sesi tidak dapat dihapus:', err);
-        }
-
+        updateSummary();
         renderAvailableContainerCards();
-        const deletedMessage = deletedCount === null
-            ? 'Database master berhasil dihapus.'
-            : `${deletedCount} baris database master dihapus.`;
-        if ($('availableDbStatus')) $('availableDbStatus').textContent = `Semua data berhasil dikosongkan. ${deletedMessage}`;
-        const cacheWarning = importedCacheRemoved && databaseCacheRemoved
-            ? ''
-            : ' Sebagian cache browser tidak dapat dihapus.';
-        showResetStatus(`Semua data berhasil dikosongkan. ${deletedMessage}${cacheWarning}`, !importedCacheRemoved || !databaseCacheRemoved);
-    } else {
-        showResetStatus('Konten Bay berhasil dikosongkan dan snapshot kosong sudah disimpan. Database kontainer dan data voyage tetap ada.', false);
+        showResetStatus(`Reset gagal: ${err.message}. Data tampilan dikembalikan.`);
+    } finally {
+        setResetProcessing(false);
     }
-
-    setResetProcessing(false);
-    $('cancelResetChoiceBtn').textContent = 'Tutup';
 }
 
 $('resetBayOnlyBtn')?.addEventListener('click', () => applyReset(false));
