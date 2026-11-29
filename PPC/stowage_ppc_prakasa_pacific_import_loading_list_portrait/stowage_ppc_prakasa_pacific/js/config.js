@@ -36,6 +36,13 @@ const BAY_IDS = [13, 11, 9, 7, 5, 3, 1, 'AH'];
 const ALLOWED_SLOTS = [2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
 const BAY_SLOTS = { AH: [4, 3], 13: [5, 6, 7, 8] };
 
+// Pengelompokan untuk preview/cetak. AFTER HATCH mengikuti BAY 1 agar
+// setiap halaman berisi empat panel per Cargo Hold (sama seperti LPC).
+const CARGO_HOLD_GROUPS = [
+  { id: 2, label: 'CARGO HOLD 2', bays: [13, 11, 9, 7] },
+  { id: 1, label: 'CARGO HOLD 1', bays: [5, 3, 1, 'AH'] }
+];
+
 const CELL_LAYOUT = {
     2: { row: 2, tier: 84 },
     3: { row: 1, tier: 84 },
