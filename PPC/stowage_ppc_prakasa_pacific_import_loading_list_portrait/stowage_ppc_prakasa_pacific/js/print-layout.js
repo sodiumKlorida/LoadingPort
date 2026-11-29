@@ -38,6 +38,8 @@
     document.body.appendChild(target);
   }
 
+  window.buildStowagePrintPreview = buildPrintPages;
+
   window.addEventListener('beforeprint', buildPrintPages);
   window.addEventListener('afterprint', () => {
     document.getElementById('printPages')?.remove();

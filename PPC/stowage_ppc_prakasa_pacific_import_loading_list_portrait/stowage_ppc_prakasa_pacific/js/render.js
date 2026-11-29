@@ -19,6 +19,13 @@ function getSearchMatches(rawQuery) {
   return matches;
 }
 
+function formatTon(weightVal) {
+  if (weightVal === '' || weightVal === null || weightVal === undefined) return '0';
+  const n = Number(String(weightVal).replace(',', '.'));
+  if (!Number.isFinite(n)) return String(weightVal);
+  return Number.isInteger(n) ? String(n) : String(Number(n.toFixed(2)));
+}
+
 function formatHalfWeight(weightVal) {
   if (weightVal === '' || weightVal === null || weightVal === undefined) return '';
   const half = Number(weightVal) / 2;
@@ -42,6 +49,7 @@ function slotCardHTML(b, s, isDashed = false) {
     Boolean(activeContainer) && searchVal !== '' && !isSearchMatch;
 
   const is40 = hasRecord && r.size === '40 FT';
+  const is21 = hasRecord && r.size === '21 FT';
   const isDraggable = Boolean(activeContainer);
   const dragRecordId = activeContainer ? activeContainer.id : '';
 
@@ -50,7 +58,9 @@ function slotCardHTML(b, s, isDashed = false) {
     : hasRecord
       ? is40
         ? 'border-amber-400 bg-amber-50/90 hover:border-amber-500'
-        : 'border-sky-400 bg-sky-50/90 hover:border-sky-500'
+        : is21
+          ? 'border-violet-400 bg-violet-50/90 hover:border-violet-500'
+          : 'border-sky-400 bg-sky-50/90 hover:border-sky-500'
       : isBlocked
         ? 'border-dashed border-amber-400 bg-amber-50/55 hover:border-amber-500'
         : isDashed
@@ -67,7 +77,9 @@ function slotCardHTML(b, s, isDashed = false) {
     : hasRecord
       ? is40
         ? 'border-amber-200 bg-amber-100/80 text-amber-950'
-        : 'border-sky-200 bg-sky-100/80 text-sky-950'
+        : is21
+          ? 'border-violet-200 bg-violet-100/80 text-violet-950'
+          : 'border-sky-200 bg-sky-100/80 text-sky-950'
       : isBlocked
         ? 'border-amber-200/80 bg-amber-100/60 text-amber-900'
         : 'border-slate-200 bg-slate-100/80 text-slate-700';
@@ -77,7 +89,9 @@ function slotCardHTML(b, s, isDashed = false) {
     : hasRecord
       ? is40
         ? 'bg-amber-200 text-amber-950'
-        : 'bg-sky-200 text-sky-950'
+        : is21
+          ? 'bg-violet-200 text-violet-950'
+          : 'bg-sky-200 text-sky-950'
       : isBlocked
         ? 'bg-amber-200/80 text-amber-950'
         : 'bg-transparent text-transparent';
@@ -85,21 +99,29 @@ function slotCardHTML(b, s, isDashed = false) {
   const blockerCellNo = isBlocked ? esc(getCellNo(blocker.bay, blocker.slot)) : '';
   let weightLabel = 'KOSONG';
   if (hasRecord && r.weight !== '') {
-    weightLabel = is40 ? `${esc(formatHalfWeight(r.weight))} T` : `${esc(r.weight)} T`;
+    weightLabel = is40
+      ? `${esc(formatTon(formatHalfWeight(r.weight)))} T`
+      : `${esc(formatTon(r.weight))} T`;
   } else if (isBlocked) {
-    weightLabel = blocker.weight !== '' ? `${esc(formatHalfWeight(blocker.weight))} T` : `DARI ${blockerCellNo}`;
+    weightLabel = blocker.weight !== ''
+      ? `${esc(formatTon(formatHalfWeight(blocker.weight)))} T`
+      : `DARI ${blockerCellNo}`;
   }
 
-  const loadPort = activeContainer
-    ? esc(normalizePort(activeContainer.loadingPort) || normalizePort($('stowageLoadingPort')?.value) || '—')
-    : '';
-  const discPort = activeContainer
-    ? esc(normalizePort(activeContainer.port) || normalizePort($('stowageDestinationPort')?.value) || '—')
-    : '';
+  const containerKey = (value) => String(value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const sourceContainer = activeContainer
+    ? (databaseRows.find((item) => containerKey(item.number) === containerKey(activeContainer.number)) || {})
+    : {};
+  const sidebarLoadingPort = $('stowageLoadingPort')?.value || '';
+  const sidebarDestinationPort = $('stowageDestinationPort')?.value || '';
+  const loadPortValue = normalizePort(sidebarLoadingPort || activeContainer?.loadingPort || sourceContainer.loadingPort || '');
+  const discPortValue = normalizePort(sidebarDestinationPort || activeContainer?.destinationPort || activeContainer?.port || sourceContainer.destinationPort || sourceContainer.port || '');
+  const loadPort = activeContainer ? esc(loadPortValue || '—') : '';
+  const discPort = activeContainer ? esc(discPortValue || '—') : '';
 
   return `
     <div id="cell-${esc(b)}-${s}" data-bay="${esc(b)}" data-slot="${s}"
-      ${isDraggable ? `draggable="true" data-record-id="${esc(dragRecordId)}" title="${esc(activeContainer.remarks || 'Klik untuk edit, seret ke slot lain untuk pindah/tukar, atau seret ke bawah untuk membuang')}"` : ''}
+      ${isDraggable ? `draggable="true" data-record-id="${esc(dragRecordId)}" title="Klik untuk edit, seret ke slot lain untuk pindah/tukar, atau seret ke bawah untuk membuang"` : ''}
       class="slot-card group relative flex h-full min-h-[92px] md:min-h-[66px] lg:min-h-[98px] min-w-[120px] md:min-w-[100px] lg:min-w-[128px] flex-col justify-between overflow-hidden rounded-xl md:rounded-lg lg:rounded-xl border transition duration-150 print:min-h-[68px] print:min-w-0 print:rounded-md print:border-slate-800 print:shadow-none ${cursorClass} ${cardSurface} ${dimClass}">
       <!-- Top Cell & Weight Strip -->
       <div class="flex items-center justify-between gap-1.5 border-b px-2.5 py-1 text-[11px] font-bold print:border-slate-800 print:px-1 print:py-0.5 print:text-[7.5px] ${headerBg}">
@@ -110,7 +132,7 @@ function slotCardHTML(b, s, isDashed = false) {
       <!-- Center Container Number -->
       <div class="relative flex flex-1 flex-col items-center justify-center px-2 py-1.5 text-center print:px-0.5 print:py-1">
         ${hasRecord
-      ? `<span class="whitespace-nowrap font-mono text-sm font-black tracking-tight text-slate-900 print:break-all print:whitespace-normal print:text-[8.5px] print:leading-tight">${esc(r.number)}</span><span class="mt-0.5 rounded bg-slate-200 px-1.5 py-0.5 text-[9px] font-extrabold text-slate-800 print:text-[6px]">${esc(r.type || 'DC')}</span>${r.remarks ? `<span class="mt-0.5 max-w-full truncate px-1 text-[9px] font-medium text-slate-600 print:hidden" title="${esc(r.remarks)}">Remarks: ${esc(r.remarks)}</span>` : ''}`
+      ? `<span class="whitespace-nowrap font-mono text-sm font-black tracking-tight text-slate-900 print:break-all print:whitespace-normal print:text-[8.5px] print:leading-tight">${esc(r.number)}</span><span class="mt-0.5 rounded bg-slate-200 px-1.5 py-0.5 text-[9px] font-extrabold text-slate-800 print:text-[6px]">${esc(r.type || 'DC')}</span>`
       : isBlocked
         ? `<span class="relative z-10 rounded bg-amber-100/90 px-1.5 py-0.5 whitespace-nowrap font-mono text-xs font-black tracking-tight text-amber-950 print:break-all print:whitespace-normal print:text-[8px] print:leading-tight">${esc(blocker.number)}</span>
            `
@@ -146,7 +168,7 @@ function vmovCardHTML(title, rows, ttlWeight) {
       (item) => `
       <div class="flex items-center justify-between gap-2 border-b border-slate-100 py-1 text-xs last:border-b-0 print:py-0.5 print:text-[7.5px] print:leading-tight">
         <span class="whitespace-nowrap font-medium text-slate-500 print:text-slate-700">${item.label}</span>
-        <span class="whitespace-nowrap font-bold text-slate-800">${item.weight.toFixed(2)} T</span>
+        <span class="whitespace-nowrap font-bold text-slate-800">${formatTon(item.weight)} T</span>
       </div>
     `
     )
@@ -166,7 +188,7 @@ function vmovCardHTML(title, rows, ttlWeight) {
 
       <div class="mt-2.5 md:mt-1 lg:mt-2.5 flex items-center justify-between gap-2 rounded-xl md:rounded-lg lg:rounded-xl bg-sky-600 px-2.5 md:px-2 lg:px-2.5 py-1.5 md:py-1 lg:py-1.5 text-white print:mt-1 print:rounded print:border print:border-slate-800 print:bg-slate-100 print:px-1.5 print:py-0.5 print:text-slate-900">
         <span class="whitespace-nowrap text-[10px] font-bold tracking-wider uppercase print:text-[6.5px] print:tracking-normal">TTL</span>
-        <span class="whitespace-nowrap text-xs font-extrabold sm:text-sm print:text-[8px]">${ttlWeight.toFixed(2)} TON</span>
+        <span class="whitespace-nowrap text-xs font-extrabold sm:text-sm print:text-[8px]">${formatTon(ttlWeight)} TON</span>
       </div>
     </div>
   `;
@@ -188,6 +210,7 @@ function renderBayCard(b) {
   const partner40List = b === 'AH' ? [] : records.filter((r) => r.size === '40 FT' && Number(getPartnerBayFor40Ft(r)) === Number(b));
   const total = getBayTotalWeight(b);
   const count20 = list.filter((r) => r.size === '20 FT').length;
+  const count21 = list.filter((r) => r.size === '21 FT').length;
   const count40 = list.filter((r) => r.size === '40 FT').length + partner40List.length;
   const occupiedSlots = getBayOccupiedSlotsCount(b);
   const title = bayLabel(b);
@@ -314,6 +337,9 @@ function renderBayCard(b) {
             <span class="whitespace-nowrap rounded-lg bg-sky-500/20 px-2 py-0.5 font-bold text-sky-300 print:rounded print:border print:border-slate-400 print:bg-transparent print:px-1.5 print:py-0 print:text-slate-800">
               20FT: ${count20}
             </span>
+            <span class="whitespace-nowrap rounded-lg bg-violet-500/20 px-2 py-0.5 font-bold text-violet-300 print:rounded print:border print:border-slate-400 print:bg-transparent print:px-1.5 print:py-0 print:text-slate-800">
+              21FT: ${count21}
+            </span>
             <span class="whitespace-nowrap rounded-lg bg-amber-500/20 px-2 py-0.5 font-bold text-amber-300 print:rounded print:border print:border-slate-400 print:bg-transparent print:px-1.5 print:py-0 print:text-slate-800">
               40FT: ${count40}
             </span>
@@ -323,7 +349,7 @@ function renderBayCard(b) {
         <div class="flex items-center gap-2 text-xs font-bold print:gap-1.5 print:text-[8.5px]">
           <span class="whitespace-nowrap text-slate-300 print:text-slate-700">${occupiedSlots} / ${slotsForBay(b).length} Slot</span>
           <span class="whitespace-nowrap rounded-xl bg-sky-600 px-2.5 md:px-3 py-1 text-white print:rounded print:border print:border-slate-800 print:bg-white print:px-1.5 print:py-0.5 print:text-slate-900">
-            V.MOV ${total.toFixed(2)} TON
+            V.MOV ${formatTon(total)} TON
           </span>
         </div>
       </div>
@@ -464,6 +490,7 @@ function detectActiveBayOnScroll() {
 
 function render(preserveScroll = false) {
   const baysEl = $('bays');
+  if (baysEl && baysEl.dataset.skeleton === '1') return;
   const prevScrollTop = preserveScroll && baysEl ? baysEl.scrollTop : 0;
 
   renderNavButtons();
@@ -575,19 +602,20 @@ function goBay(b) {
 }
 
 function updateSummary() {
-  const uniqueRecords = uniqueStowageRecords(records);
-  const totalCount = uniqueRecords.length;
-  const count20 = uniqueRecords.filter((r) => r.size === '20 FT').length;
-  const count40 = uniqueRecords.filter((r) => r.size === '40 FT').length;
-  const totalMov = uniqueRecords.reduce((a, r) => a + Number(r.weight || 0), 0).toFixed(2);
+  const totalCount = records.length;
+  const count20 = records.filter((r) => r.size === '20 FT').length;
+  const count21 = records.filter((r) => r.size === '21 FT').length;
+  const count40 = records.filter((r) => r.size === '40 FT').length;
+  const totalMov = formatTon(records.reduce((a, r) => a + Number(r.weight || 0), 0));
 
   $('mTotal').textContent = totalCount;
   $('m20').textContent = count20;
+  $('m21').textContent = count21;
   $('m40').textContent = count40;
   $('mMov').textContent = totalMov;
 
   if ($('printSummaryLine')) {
-    $('printSummaryLine').textContent = `Total: ${totalCount} Unit (20FT: ${count20} | 40FT: ${count40}) · Total V.MOV: ${totalMov} TON`;
+    $('printSummaryLine').textContent = `Total: ${totalCount} Unit (20FT: ${count20} | 21FT: ${count21} | 40FT: ${count40}) · Total V.MOV: ${totalMov} TON`;
   }
 }
 

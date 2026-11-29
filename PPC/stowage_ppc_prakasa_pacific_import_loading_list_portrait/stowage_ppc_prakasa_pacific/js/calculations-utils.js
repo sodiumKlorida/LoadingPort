@@ -48,7 +48,7 @@ function getBaySlotsWeight(bay, slotList) {
 }
 
 function normalizePort(v) {
-    // Samakan dengan LPC: nama pelabuhan lengkap dikirim ke database Laravel.
+    // Simpan/tampilkan nama pelabuhan lengkap; jangan dipendekkan menjadi SUB/WGP.
     return String(v || '').replace(/\s+/g, ' ').trim().toUpperCase();
 }
 
@@ -122,42 +122,7 @@ function parseCSV(text) {
 
 function animateSwapGlide(fromRectA, toElA, fromRectB, toElB, durationMs = 2000) {
     // fromRect harus diambil SEBELUM render ulang, karena elemen lama akan dilepas dari DOM.
-    if (!document.getElementById('swap-glide-style')) {
-        const style = document.createElement('style');
-        style.id = 'swap-glide-style';
-        style.textContent = `
-            @keyframes swapGlideToTarget {
-                0% {
-                    transform: translate3d(var(--swap-dx, 0px), var(--swap-dy, 0px), 0) scale(1.04);
-                    z-index: 50;
-                    box-shadow: 0 18px 30px -8px rgba(15, 23, 42, 0.30);
-                    filter: brightness(1.08);
-                }
-                65% {
-                    transform: translate3d(calc(var(--swap-dx, 0px) * -0.035), calc(var(--swap-dy, 0px) * -0.035), 0) scale(1.025);
-                    z-index: 50;
-                }
-                100% {
-                    transform: translate3d(0, 0, 0) scale(1);
-                    z-index: 10;
-                    box-shadow: none;
-                    filter: none;
-                }
-            }
-            .swap-glide-anim {
-                animation-name: swapGlideToTarget;
-                animation-duration: var(--swap-duration, 2000ms);
-                animation-timing-function: cubic-bezier(0.22, 0.75, 0.25, 1);
-                animation-fill-mode: both;
-                will-change: transform, filter;
-                transform-origin: center;
-            }
-            @media (prefers-reduced-motion: reduce) {
-                .swap-glide-anim { animation-duration: 1ms !important; }
-            }
-        `;
-        document.head.appendChild(style);
-    }
+    // Tidak ada stylesheet runtime; efek swap memakai utility Tailwind.
 
     const pairs = [
         { fromRect: fromRectA, to: toElA },
@@ -173,22 +138,10 @@ function animateSwapGlide(fromRectA, toElA, fromRectB, toElB, durationMs = 2000)
         const dx = fromRect.left - toRect.left;
         const dy = fromRect.top - toRect.top;
 
-        to.style.setProperty('--swap-dx', `${dx}px`);
-        to.style.setProperty('--swap-dy', `${dy}px`);
-        to.style.setProperty('--swap-duration', `${durationMs}ms`);
-        to.classList.remove('swap-glide-anim');
-        void to.offsetWidth;
-        to.classList.add('swap-glide-anim');
-
-        const cleanup = () => {
-            to.classList.remove('swap-glide-anim');
-            to.style.removeProperty('--swap-dx');
-            to.style.removeProperty('--swap-dy');
-            to.style.removeProperty('--swap-duration');
-        };
-
-        to.addEventListener('animationend', cleanup, { once: true });
-        setTimeout(cleanup, durationMs + 100);
+        to.classList.add('transition-transform', 'duration-500', 'ease-out', 'scale-[1.02]', 'ring-2', 'ring-sky-400');
+        requestAnimationFrame(() => to.classList.remove('scale-[1.02]'));
+        const cleanup = () => to.classList.remove('transition-transform', 'duration-500', 'ease-out', 'scale-[1.02]', 'ring-2', 'ring-sky-400');
+        setTimeout(cleanup, Math.min(durationMs, 700));
     });
 }
 

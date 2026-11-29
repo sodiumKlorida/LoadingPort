@@ -53,29 +53,8 @@ const CELL_LAYOUT = {
     16: { row: 3, tier: 2 }
 };
 
-// Akses storage dibungkus agar aplikasi tetap bisa dibuka pada browser yang memblokir localStorage.
-function safeStorageGet(key, fallback = null) {
-    try { return window.localStorage.getItem(key) ?? fallback; }
-    catch (err) { console.warn('localStorage tidak dapat dibaca:', err); return fallback; }
-}
-function safeStorageSet(key, value) {
-    try { window.localStorage.setItem(key, value); return true; }
-    catch (err) { console.error('localStorage tidak dapat ditulis:', err); return false; }
-}
-function safeStorageRemove(key) {
-    try { window.localStorage.removeItem(key); return true; }
-    catch (err) { console.error('localStorage tidak dapat dihapus:', err); return false; }
-}
-function uniqueStowageRecords(items) {
-    const unique = new Map();
-    items.forEach((record) => {
-        const key = String(record.number || '').replace(/\s+/g, '').toUpperCase();
-        if (key) unique.set(key, record);
-    });
-    return [...unique.values()];
-}
-let storageWarningShown = false;
-// Posisi berasal dari Laravel API, bukan dari penyimpanan lokal browser.
+// Browser storage tidak digunakan sebagai database atau cache sumber data.
+// Data posisi selalu dimuat dari Laravel API. Browser storage bukan database.
 let records = [];
 const $ = (id) => document.getElementById(id);
 

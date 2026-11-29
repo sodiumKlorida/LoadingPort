@@ -5,8 +5,31 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Stowage Plan Container PPC</title>
-    <link rel="stylesheet" href="css/style.css?v=dock-20261129">
+    <link rel="stylesheet" href="css/style.css?v=unified-20261129">
     <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Penguncian kertas cetak: preview tidak berantakan saat dialog browser
+         default ke Letter atau margin yang lebih besar dari A4. -->
+    <style>
+        @page {
+            size: A4 portrait;
+            margin: 8mm;
+        }
+
+        @media print {
+
+            html,
+            body {
+                background: #fff !important;
+            }
+
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+        }
+    </style>
+    <!-- Orientasi cetak diubah oleh tombol Portrait/Landscape (ui-state.js). -->
+    <style id="printOrientationStyle"></style>
 </head>
 
 <body
@@ -162,6 +185,11 @@
                             <span class="block text-[11px] font-semibold text-sky-700">20 FT</span>
                             <strong id="m20" class="mt-0.5 block text-lg font-extrabold text-sky-900">0</strong>
                         </div>
+                        <!-- 21 ft: warna ungu agar berbeda dari 20 FT (biru) dan 40 FT (kuning) -->
+                        <div class="rounded-xl border border-violet-200 bg-violet-50 p-2.5">
+                            <span class="block text-[11px] font-semibold text-violet-700">21 FT</span>
+                            <strong id="m21" class="mt-0.5 block text-lg font-extrabold text-violet-900">0</strong>
+                        </div>
                         <div class="rounded-xl border border-amber-200 bg-amber-50 p-2.5">
                             <span class="block text-[11px] font-semibold text-amber-700">40 FT</span>
                             <strong id="m40" class="mt-0.5 block text-lg font-extrabold text-amber-900">0</strong>
@@ -227,9 +255,21 @@
 
                 <!-- Primary & Secondary Actions -->
                 <div class="mt-auto space-y-2 pt-1">
+                    <div>
+                        <p class="mb-1 text-[11px] font-semibold tracking-wider text-slate-400 uppercase">Orientasi
+                            Cetak</p>
+                        <div class="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
+                            <button type="button" id="printPortraitBtn"
+                                class="rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-slate-900 shadow-sm transition"
+                                aria-pressed="true">Portrait</button>
+                            <button type="button" id="printLandscapeBtn"
+                                class="rounded-lg px-3 py-1.5 text-xs font-bold text-slate-500 transition hover:text-slate-900"
+                                aria-pressed="false">Landscape</button>
+                        </div>
+                    </div>
                     <button type="button" id="printPdfBtn"
                         class="flex w-full items-center justify-center gap-2 rounded-2xl bg-sky-600 px-4 py-2.5 text-sm font-bold text-white shadow-md transition hover:bg-sky-700">
-                        Cetak / Simpan PDF
+                        <span id="printPdfBtnLabel">Cetak / Simpan PDF (Portrait)</span>
                     </button>
                     <button type="button" id="importContainerBtn"
                         class="flex w-full items-center justify-center gap-2 rounded-2xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 shadow-sm transition hover:bg-slate-50">
@@ -318,16 +358,7 @@
                     <div class="flex items-center whitespace-nowrap px-2 py-1 text-xs text-slate-500">Memuat daftar
                         kontainer...</div>
                 </div>
-
-                <div class="mt-2 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2">
-                    <button type="button" id="refreshApiBtn"
-                        class="rounded-md border border-slate-300 px-2 py-1 text-[10px] font-bold text-slate-700 transition hover:bg-slate-100">Refresh Voyage/Plan</button>
-                    <button type="button" id="manualCloudSyncBtn"
-                        class="rounded-md border border-sky-200 bg-sky-50 px-2 py-1 text-[10px] font-bold text-sky-800 transition hover:bg-sky-100">↻ Sinkron</button>
-                    <button type="button" id="resetAllBtn"
-                        class="rounded-md border border-rose-200 px-2 py-1 text-[10px] font-bold text-rose-700 transition hover:bg-rose-50">Reset Data</button>
-                    <span id="cloudSyncStatus" class="min-w-0 flex-1 truncate text-right text-[10px] text-slate-500">Menghubungkan...</span>
-                </div>
+                
             </section>
 
             <div id="stowageContextBar" class="shrink-0 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-semibold text-sky-950 print:hidden">
@@ -360,30 +391,34 @@
         </main>
     </div>
 
-    <div id="resetChoiceModal"
-        class="fixed inset-0 z-[110] hidden items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm print:hidden"
-        role="dialog" aria-modal="true" aria-labelledby="resetChoiceTitle">
+    <!-- Modal Konfirmasi Pengosongan Data -->
+    <div id="clearDataModal"
+        class="fixed inset-0 z-[210] hidden items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm print:hidden"
+        role="dialog" aria-modal="true" aria-labelledby="clearDataTitle">
         <div class="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl">
-            <h2 id="resetChoiceTitle" class="text-base font-extrabold text-slate-900">Pilih data yang akan dikosongkan</h2>
+            <h2 id="clearDataTitle" class="text-lg font-extrabold text-slate-900">Reset data stowage</h2>
             <p class="mt-2 text-sm leading-relaxed text-slate-600">
-                Reset konten Bay saja atau hapus semua data termasuk master kontainer di database Laravel.
+                Pilih tindakan yang ingin dilakukan. Tombol merah menghapus permanen <strong>semua kontainer</strong>
+                (hasil import Excel maupun input manual) dari database Laravel dan tidak dapat dibatalkan.
             </p>
             <div class="mt-5 grid gap-2">
-                <button type="button" id="resetBayOnlyBtn"
-                    class="rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-left transition hover:bg-sky-100 disabled:cursor-not-allowed disabled:opacity-60">
-                    <span class="block text-sm font-bold text-sky-900">Reset konten Bay saja</span>
-                    <span class="mt-1 block text-xs leading-relaxed text-sky-800">Kosongkan posisi Bay dan simpan snapshot kosong. Database kontainer dan data voyage tetap ada.</span>
+                <button type="button" id="clearContentOnlyBtn"
+                    class="rounded-xl bg-amber-500 px-4 py-3 text-left text-sm font-bold text-white transition hover:bg-amber-600 disabled:cursor-wait disabled:opacity-60">
+                    Kosongkan Bay Content
+                    <span class="mt-0.5 block text-xs font-medium text-amber-50">Hapus seluruh posisi kontainer pada
+                        plan
+                        aktif. Data master kontainer tetap tersimpan.</span>
                 </button>
-                <button type="button" id="clearAllDataBtn"
-                    class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-left transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-60">
-                    <span class="block text-sm font-bold text-rose-900">Kosongkan semua data + DB</span>
-                    <span class="mt-1 block text-xs leading-relaxed text-rose-800">Reset posisi Bay dan hapus seluruh kontainer di database Laravel.</span>
+                <button type="button" id="clearImportedBtn"
+                    class="rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-left text-sm font-bold text-rose-900 transition hover:bg-rose-100 disabled:cursor-wait disabled:opacity-60">
+                    Hapus permanen semua kontainer
+                    <span class="mt-0.5 block text-xs font-medium text-rose-800">Hapus seluruh kontainer (import Excel
+                        dan input manual) dari database Laravel, lalu kosongkan Bay Content.</span>
                 </button>
             </div>
-            <p id="resetChoiceStatus" class="mt-3 hidden text-xs font-semibold leading-relaxed text-rose-700" role="status" aria-live="polite"></p>
             <div class="mt-4 flex justify-end">
-                <button type="button" id="cancelResetChoiceBtn"
-                    class="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60">
+                <button type="button" id="cancelClearDataBtn"
+                    class="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 shadow-sm transition hover:bg-slate-100">
                     Batal
                 </button>
             </div>
@@ -433,7 +468,7 @@
                 <div id="databasePanel" class="hidden space-y-3">
                     <div class="flex flex-col gap-1">
                         <label for="dbSearch" class="text-xs font-bold text-slate-700">Cari Nomor Kontainer</label>
-                        <input id="dbSearch" inputmode="numeric" enterkeyhint="search" placeholder="Ketik nomor kontainer..."
+                        <input id="dbSearch" placeholder="Ketik nomor kontainer..."
                             class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-sky-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500/20">
                     </div>
                     <div class="flex flex-col gap-1">
@@ -446,10 +481,7 @@
                     </div>
                     <div class="flex items-center justify-between gap-2">
                         <p id="dbStatus" class="text-xs text-slate-500"></p>
-                        <button type="button" id="reloadDbBtn"
-                            class="shrink-0 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 shadow-sm transition hover:bg-slate-100">
-                            Muat Ulang
-                        </button>
+
                     </div>
                 </div>
 
@@ -480,8 +512,14 @@
                             <select id="fFeet" required
                                 class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-sky-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500/20">
                                 <option value="20 FT">20 FT</option>
+                                <!-- 21 FT hanya tersedia lewat input manual (tidak ada di Excel) -->
+                                <option value="21 FT">21 FT</option>
                                 <option value="40 FT">40 FT</option>
                             </select>
+                            <p class="mt-1 text-[10px] leading-snug text-slate-500">
+                                Hanya 20 FT &harr; 21 FT yang dapat diubah. Ukuran 40 FT tidak bisa diubah lewat edit
+                                ini (butuh 2 bay).
+                            </p>
                         </div>
                         <div>
                             <label for="fWeight" class="mb-1 block text-xs font-bold text-slate-700">Berat Total 1 Unit
@@ -540,17 +578,17 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-    <script src="js/config.js?v=dock-20261129"></script>
-    <script src="js/ui-state.js?v=dock-20261129"></script>
-    <script src="js/stowage-rules.js?v=dock-20261129"></script>
-    <script src="js/drag-state.js?v=dock-20261129"></script>
-    <script src="js/calculations-utils.js?v=dock-20261129"></script>
-    <script src="js/render.js?v=dock-20261129"></script>
-    <script src="js/database.js?v=dock-20261129"></script>
-    <script src="js/modal.js?v=dock-20261129"></script>
-    <script src="js/app.js?v=dock-20261129"></script>
-    <script src="js/api-bridge.js?v=dock-20261129"></script>
-    <script src="js/print-layout.js?v=dock-20261129"></script>
+    <script src="js/config.js?v=unified-20261129"></script>
+    <script src="js/ui-state.js?v=unified-20261129"></script>
+    <script src="js/stowage-rules.js?v=unified-20261129"></script>
+    <script src="js/drag-state.js?v=unified-20261129"></script>
+    <script src="js/calculations-utils.js?v=unified-20261129"></script>
+    <script src="js/render.js?v=unified-20261129"></script>
+    <script src="js/database.js?v=unified-20261129"></script>
+    <script src="js/modal.js?v=unified-20261129"></script>
+    <script src="js/app.js?v=unified-20261129"></script>
+    <script src="js/api-bridge.js?v=unified-20261129"></script>
+    <script src="js/print-layout.js?v=unified-20261129"></script>
 </body>
 
 </html>

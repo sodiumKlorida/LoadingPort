@@ -104,7 +104,8 @@ function update40FtPreviewText() {
 
     const target = getBlockedTarget(bay, slot, selectedDir);
     const w = Number($('fWeight').value || 0);
-    const halfW = (w / 2).toFixed(2);
+    const half = w / 2;
+    const halfW = Number.isInteger(half) ? String(half) : String(Number(half.toFixed(2)));
 
     if (target) {
         preview.textContent = `Mengisi ${bayLabel(bay)} (${getCellNo(bay, slot)}) & ${bayLabel(target.bay)} (${getCellNo(target.bay, target.slot)}) → ${halfW} Ton / bay.`;
@@ -154,24 +155,22 @@ function openSlot(b, s) {
     const modal = $('modal');
     modal.classList.remove('hidden');
     modal.classList.add('flex');
+    modal.setAttribute('aria-modal', 'true');
 }
 
 function closeModal() {
     const modal = $('modal');
     modal.classList.add('hidden');
     modal.classList.remove('flex');
+    modal.removeAttribute('aria-modal');
 }
 
 async function loadDatabase(forceRefresh = false) {
-    // api-bridge.js mengganti fungsi global ini dengan loader Laravel API.
-    // Fallback ini hanya dipakai bila bridge belum termuat.
+    if (typeof window.loadDatabaseFromLaravel === 'function') {
+        return window.loadDatabaseFromLaravel(forceRefresh);
+    }
     const status = $('dbStatus');
     if (status) status.textContent = 'Menunggu koneksi Laravel API...';
-    if (typeof window.loadDatabaseFromLaravel === 'function') {
-        await window.loadDatabaseFromLaravel(forceRefresh);
-        return;
-    }
-    if (status) status.textContent = 'Laravel API belum tersedia. Periksa api-bridge.js.';
 }
 
 function setSourceTabUI(mode) {
@@ -210,7 +209,7 @@ function filterDatabase() {
             ? filtered
                 .map(
                     (r) =>
-                        `<option value="${r.index}" title="${esc(r.remarks || '')}">${esc(r.number)} · ${esc(r.loadingPort)} → ${esc(r.port)} · ${esc(r.weight)} ton · ${esc(r.type || 'DC')} (${esc(r.feet)})${r.remarks ? ` · ${esc(r.remarks)}` : ''}</option>`
+                        `<option value="${r.index}">${esc(r.number)} · ${esc(r.loadingPort)} → ${esc(r.port)} · ${esc(formatTon(r.weight))} ton · ${esc(r.type || 'DC')} (${esc(r.feet)})</option>`
                 )
                 .join('')
             : '<option value="">Tidak ada data yang cocok</option>';
@@ -225,7 +224,7 @@ function selectDatabaseRecord() {
     const bay = $('fBay').value === 'AH' ? 'AH' : Number($('fBay').value);
     const slot = Number($('fSlot').value);
     const recordId = $('recordId').value || null;
-    const is40Ft = r.feet.includes('40');
+    const is40Ft = normalizeSizeLabel(r.feet || r.size) === '40 FT';
 
     if (is40Ft && !canLoad40Ft(bay, slot, recordId)) {
         alert('Kontainer 40 FT tidak dapat dimuat di sini (hanya Bay 01–11 dan cell pasangan depan/belakang harus kosong).');
@@ -238,7 +237,7 @@ function selectDatabaseRecord() {
 
     $('fWeight').value = r.weight;
     $('fType').value = r.type || 'DC';
-    $('fFeet').value = is40Ft ? '40 FT' : '20 FT';
+    $('fFeet').value = normalizeSizeLabel(r.feet || r.size);
     $('fType').value = r.type || 'DC';
 
     setSourceTabUI('man');
@@ -320,6 +319,25 @@ function submitContainer(e) {
         alert(`Kontainer ${number} sudah ditempatkan di ${bayLabel(duplicate.bay)} · ${getCellNo(duplicate.bay, duplicate.slot)}.`);
         return;
     }
+
+    // Hanya 20 FT ↔ 21 FT yang boleh diubah; master ikut di-update saat save.
+    // Transisi yang menyangkut 40 FT dilarang di FE dan BE (butuh 2 bay + arah).
+    const master = databaseRows.find(
+        (x) => String(x.number || '').trim().toUpperCase() === number
+    );
+    const masterSize = master ? normalizeSizeLabel(master.feet || master.size) : null;
+    if (
+        masterSize &&
+        masterSize !== size &&
+        !(isSingleCellSize(masterSize) && isSingleCellSize(size))
+    ) {
+        alert(
+            `Ukuran ${masterSize} tidak dapat diubah menjadi ${size} lewat edit. ` +
+            `Hanya 20 FT ↔ 21 FT yang diizinkan; 40 FT harus dibuat/dihapus sebagai penempatan 2 bay.`
+        );
+        return;
+    }
+
     const item = {
         id: id || String(Date.now()) + '-' + Math.random().toString(16).slice(2),
         containerId: old?.containerId || selectedDatabaseRow?.id || databaseRows.find((x) => String(x.number || '').trim().toUpperCase() === number)?.id || null,
@@ -333,7 +351,6 @@ function submitContainer(e) {
         port: normalizePort(port),
         loadingPort: normalizePort(loadingPort),
         weight,
-        remarks: selectedDatabaseRow?.remarks || old?.remarks || '',
         mov: old?.mov ?? 1
     };
 
@@ -349,7 +366,7 @@ function submitContainer(e) {
         handleContainerSearch(false);
     } catch (err) {
         console.error(err);
-        alert(`Data gagal disimpan ke Laravel API: ${err.message}`);
+        alert('Data gagal disimpan di browser. Periksa izin penyimpanan browser.');
     }
 }
 
@@ -363,103 +380,66 @@ function deleteRecord() {
     }
 }
 
-let resetInProgress = false;
-
 function clearAll() {
-    const modal = $('resetChoiceModal');
-    const status = $('resetChoiceStatus');
-    if (!modal || resetInProgress) return;
-
-    status.textContent = '';
-    status.classList.add('hidden');
-    $('cancelResetChoiceBtn').textContent = 'Batal';
+    const modal = $('clearDataModal');
     modal.classList.remove('hidden');
     modal.classList.add('flex');
-    $('resetBayOnlyBtn').focus();
+    modal.setAttribute('aria-modal', 'true');
+    $('clearContentOnlyBtn').focus();
 }
 
-function setResetProcessing(processing) {
-    resetInProgress = processing;
-    $('resetBayOnlyBtn').disabled = processing;
-    $('clearAllDataBtn').disabled = processing;
-    $('cancelResetChoiceBtn').disabled = processing;
-}
-
-function showResetStatus(message, isError = true) {
-    const status = $('resetChoiceStatus');
-    status.textContent = message;
-    status.classList.remove('hidden', 'text-rose-700', 'text-emerald-700');
-    status.classList.add(isError ? 'text-rose-700' : 'text-emerald-700');
-}
-
-function closeResetChoice() {
-    if (resetInProgress) return;
-    const modal = $('resetChoiceModal');
+function closeClearDataModal() {
+    const modal = $('clearDataModal');
     modal.classList.add('hidden');
     modal.classList.remove('flex');
-    $('resetAllBtn').focus();
+    modal.removeAttribute('aria-modal');
 }
 
-async function applyReset(clearMasterDatabase) {
-    if (resetInProgress) return;
-
-    const resetContainers = window.resetAllContainers || window.resetImportedContainers;
-    if (typeof window.clearBayPositions !== 'function' || typeof resetContainers !== 'function') {
-        showResetStatus('Koneksi Laravel API belum siap. Tunggu sebentar lalu coba lagi.');
-        return;
+// Kosongkan posisi Bay pada plan aktif melalui Laravel API.
+async function clearBayContent() {
+    if (typeof window.clearBayPositions !== 'function') {
+        throw new Error('Fungsi clearBayPositions belum tersedia. Periksa api-bridge.js.');
     }
-
-    const previousRecords = records;
-    const previousSearch = $('search').value;
-
-    setResetProcessing(true);
-    showResetStatus('Mengosongkan konten Bay di database Laravel...', false);
-
-    // Jangan panggil save(): bridge akan mengirim posisi lama kembali ke server.
-    records = [];
-    $('search').value = '';
+    await window.clearBayPositions();
     handleContainerSearch(false);
-    updateSummary();
-    renderAvailableContainerCards();
-
-    try {
-        if (clearMasterDatabase) {
-            showResetStatus('Menghapus semua kontainer dari database Laravel...', false);
-            await resetContainers();
-            databaseRows = [];
-            selectedDatabaseRow = null;
-            if (typeof window.refreshAllLaravelData === 'function') {
-                await window.refreshAllLaravelData();
-            } else if (typeof ensureSidebarDatabaseLoaded === 'function') {
-                await ensureSidebarDatabaseLoaded(true);
-            }
-        }
-        await window.clearBayPositions();
-        handleContainerSearch(false);
-        updateSummary();
-        renderAvailableContainerCards();
-        showResetStatus(
-            clearMasterDatabase
-                ? `Semua kontainer dan posisi Bay berhasil dihapus dari database Laravel. ${databaseRows.length} kontainer tersisa.`
-                : 'Konten Bay berhasil dikosongkan dan tersimpan ke database Laravel. Database kontainer dan voyage tetap ada.',
-            false
-        );
-        $('cancelResetChoiceBtn').textContent = 'Tutup';
-    } catch (err) {
-        records = previousRecords;
-        $('search').value = previousSearch;
-        handleContainerSearch(false);
-        updateSummary();
-        renderAvailableContainerCards();
-        showResetStatus(`Reset gagal: ${err.message}. Data tampilan dikembalikan.`);
-    } finally {
-        setResetProcessing(false);
-    }
 }
 
-$('resetBayOnlyBtn')?.addEventListener('click', () => applyReset(false));
-$('clearAllDataBtn')?.addEventListener('click', () => applyReset(true));
-$('cancelResetChoiceBtn')?.addEventListener('click', closeResetChoice);
+// Hapus permanen SEMUA kontainer (import Excel + input manual), lalu kosongkan posisi Bay.
+async function clearAllContainersAndBay() {
+    const resetContainers = window.resetAllContainers || window.resetImportedContainers;
+    if (typeof resetContainers !== 'function') {
+        throw new Error('Fungsi resetAllContainers belum tersedia. Periksa api-bridge.js.');
+    }
+    if (typeof window.clearBayPositions !== 'function') {
+        throw new Error('Fungsi clearBayPositions belum tersedia. Periksa api-bridge.js.');
+    }
+
+    await resetContainers();
+    await window.clearBayPositions();
+
+    // Muat ulang master kontainer agar daftar di dock tidak menyimpan data yang sudah dihapus.
+    if (typeof window.refreshAllLaravelData === 'function') {
+        await window.refreshAllLaravelData();
+    } else if (typeof ensureSidebarDatabaseLoaded === 'function') {
+        await ensureSidebarDatabaseLoaded(true);
+    } else {
+        databaseRows = [];
+    }
+
+    renderAvailableContainerCards();
+    handleContainerSearch(false);
+    if ($('availableDbStatus')) {
+        $('availableDbStatus').textContent = `${databaseRows.length} kontainer tersedia setelah reset semua kontainer.`;
+    }
+    if ($('dbStatus')) {
+        $('dbStatus').textContent = `${databaseRows.length} kontainer dimuat dari Laravel API.`;
+    }
+
+    // Diagnosis cepat: setelah reset seharusnya tidak ada kontainer tersisa.
+    if (databaseRows.length > 0) {
+        alert(`Masih ada ${databaseRows.length} kontainer setelah reset. Periksa backend: filter source = IMPORT mungkin masih aktif.`);
+    }
+}
 
 function updateMobileSidebarOffset() {
     const dock = $('containerDock');

@@ -5,25 +5,34 @@ async function ensureSidebarDatabaseLoaded(forceRefresh = false) {
     const statusEl = $('availableDbStatus');
 
     if (!forceRefresh && databaseRows.length > 0) {
+        mergeImportedContainersIntoPool();
         renderAvailableContainerCards();
         return;
     }
 
-    if (statusEl) statusEl.textContent = 'Mengambil daftar kontainer dari Laravel API...';
-    await loadDatabase(forceRefresh);
-    if (statusEl && databaseRows.length === 0) {
-        statusEl.textContent = 'Data container belum dapat dimuat / database kosong. Periksa koneksi API Laravel.';
+    if (typeof showContainerSkeleton === 'function') showContainerSkeleton();
+    try {
+        await loadDatabase(forceRefresh);
+        mergeImportedContainersIntoPool();
+        if (statusEl && databaseRows.length === 0) {
+            statusEl.textContent = 'Data container belum dapat dimuat / database kosong. Periksa koneksi Laravel API.';
+        }
+    } finally {
+        if (typeof hideContainerSkeleton === 'function') hideContainerSkeleton();
+        else renderAvailableContainerCards();
     }
-    renderAvailableContainerCards();
 }
 
-// Kompatibilitas: tidak ada lagi gabungan cache lokal; sumber data adalah Laravel API.
-function mergeImportedContainersIntoPool() { return; }
+function mergeImportedContainersIntoPool() {
+    // Tidak ada gabungan data lokal. Semua container harus berasal dari Laravel API.
+}
 
 function renderAvailableContainerCards() {
     const cardsEl = $('availableContainerCards');
     const statusEl = $('availableDbStatus');
     if (!cardsEl) return;
+    // Skeleton sedang aktif: placeholder tidak boleh ditimpa data lama.
+    if (cardsEl.dataset.skeleton === '1') return;
 
     const loadedNumbers = new Set(
         records.map((r) => String(r.number || '').trim().toUpperCase())
@@ -38,8 +47,10 @@ function renderAvailableContainerCards() {
     );
 
     const filteredRows = availableRows.filter((r) => {
-        const sizeFt = sizeFtFromLabel(r.feet || r.size);
-        if (sidebarSizeFilter !== 'ALL' && sizeFt !== Number(sidebarSizeFilter)) return false;
+        if (
+            sidebarSizeFilter !== 'ALL' &&
+            sizeFtFromLabel(r.feet || r.size) !== Number(sidebarSizeFilter)
+        ) return false;
 
         if (!searchQuery) return true;
         const haystack = String(r.number || '').toLowerCase();
@@ -50,13 +61,21 @@ function renderAvailableContainerCards() {
         statusEl.textContent = `${availableRows.length} tersedia dari ${databaseRows.length} unit`;
     }
 
-    if (sidebarTonnageSort === 'asc') filteredRows.sort((a,b) => Number(a.weight || 0) - Number(b.weight || 0));
-    else if (sidebarTonnageSort === 'desc') filteredRows.sort((a,b) => Number(b.weight || 0) - Number(a.weight || 0));
+    if (sidebarTonnageSort === 'asc' || sidebarTonnageSort === 'desc') {
+        const direction = sidebarTonnageSort === 'asc' ? 1 : -1;
+        filteredRows.sort((a, b) => {
+            const aMissing = a.weight === null || a.weight === undefined || String(a.weight).trim() === '';
+            const bMissing = b.weight === null || b.weight === undefined || String(b.weight).trim() === '';
+            if (aMissing !== bMissing) return aMissing ? 1 : -1;
+            if (aMissing && bMissing) return 0;
+            return (Number(a.weight) - Number(b.weight)) * direction;
+        });
+    }
 
     if (filteredRows.length === 0) {
         cardsEl.innerHTML = `
             <div class="rounded-xl border border-dashed border-slate-300 bg-white p-4 text-center text-xs text-slate-500">
-                ${databaseRows.length === 0 ? 'Data kontainer belum dapat dimuat atau database kosong. Periksa koneksi API Laravel.' : 'Tidak ada kontainer tersedia yang cocok.'}
+                ${databaseRows.length === 0 ? 'Data kontainer belum dapat dimuat atau database kosong. Periksa koneksi Laravel API.' : 'Tidak ada kontainer tersedia yang cocok.'}
             </div>
         `;
         return;
@@ -79,17 +98,17 @@ function renderAvailableContainerCards() {
                     : 'bg-sky-200 text-sky-950';
 
             return `
-            <div draggable="true" data-pool-index="${r.index}" title="${esc(r.remarks || 'Seret kartu kontainer ini ke slot Bay')}"
+            <div draggable="true" data-pool-index="${r.index}"
+                title="Seret (drag) kartu kontainer ini ke slot Bay"
                 class="pool-container-card flex min-h-11 min-w-[165px] max-w-[240px] basis-[220px] shrink-0 cursor-grab flex-col justify-center rounded-lg border px-2 py-1.5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md active:cursor-grabbing ${cardBorder}">
                 <div class="flex items-center justify-between gap-2">
                     <span class="font-mono text-xs font-black tracking-tight text-slate-900">${esc(r.number)}</span>
                     <span class="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-extrabold ${badgeStyle}">${sizeLabel}</span>
                 </div>
                 <div class="mt-1.5 flex items-center justify-between text-[11px] font-bold text-slate-700">
-                    <span>${esc($('stowageLoadingPort')?.value || r.loadingPort || '—')} &rarr; ${esc($('stowageDestinationPort')?.value || r.port || '—')}</span>
-                    <span class="font-extrabold text-slate-900">${esc(r.weight || '0')} TON</span>
+                    <span>${esc(r.loadingPort || $('stowageLoadingPort')?.value || '—')} &rarr; ${esc(r.port || $('stowageDestinationPort')?.value || '—')}</span>
+                    <span class="font-extrabold text-slate-900">${esc(formatTon(r.weight))} TON</span>
                 </div>
-                ${r.remarks ? `<p class="mt-1 truncate text-[10px] font-medium text-slate-600" title="${esc(r.remarks)}">Remarks: ${esc(r.remarks)}</p>` : ''}
             </div>
             `;
         })
@@ -109,7 +128,7 @@ $('refreshSidebarDbBtn')?.addEventListener('click', async () => {
     try {
         if (typeof window.refreshAllLaravelData === 'function') await window.refreshAllLaravelData();
         else await ensureSidebarDatabaseLoaded(true);
-        renderAvailableContainerCards();
+        if (typeof renderAvailableContainerCards === 'function') renderAvailableContainerCards();
     } catch (err) {
         alert('Gagal memuat ulang data Laravel: ' + err.message);
     } finally {
@@ -177,7 +196,7 @@ $('availableContainerCards')?.addEventListener('dragend', () => {
 $('tonnageSort')?.addEventListener('change', (e) => { sidebarTonnageSort = e.target.value || 'none'; renderAvailableContainerCards(); });
 
 
-// Import Loading List Excel langsung ke database Laravel (sama seperti LPC).
+// Import Loading List Excel langsung ke database Laravel.
 const normImportNo = (v) => String(v ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 const importKey = (v) => String(v ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
 const ISO_CONTAINER_NO = /^[A-Z]{4}\d{7}$/;
@@ -306,43 +325,16 @@ $('importContainerBtn')?.addEventListener('click', () => $('importContainerFile'
 $('importContainerFile')?.addEventListener('change', async (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
+    if (typeof showContainerSkeleton === 'function') showContainerSkeleton();
     try {
         const result = await importLoadingList(file);
-        if (!result.cancelled) alert(result.summary);
-    } catch (err) {
-        alert(`Import gagal: ${err.message}`);
-        console.error('[Import Loading List]', err);
+        if (result.cancelled) return;
+        alert(result.summary);
+    } catch (error) {
+        alert(`Import gagal: ${error.message}`);
+        console.error('[Import Loading List]', error);
     } finally {
+        if (typeof hideContainerSkeleton === 'function') hideContainerSkeleton();
         event.target.value = '';
-    }
-});
-
-// Tombol aksi dock: segarkan voyage/plan + kontainer dari Laravel API.
-$('refreshApiBtn')?.addEventListener('click', async () => {
-    const button = $('refreshApiBtn');
-    if (button) button.disabled = true;
-    try {
-        await window.refreshAllLaravelData?.();
-        renderAvailableContainerCards();
-    } catch (err) {
-        alert(`Gagal menyegarkan data dari Laravel API: ${err.message}`);
-    } finally {
-        if (button) button.disabled = false;
-    }
-});
-
-// Tombol sinkron: minta kondisi posisi terbaru dari Laravel API.
-$('manualCloudSyncBtn')?.addEventListener('click', async () => {
-    const button = $('manualCloudSyncBtn');
-    const original = button?.textContent;
-    if (button) button.disabled = true;
-    try {
-        await window.syncStowageNow?.();
-        render(true);
-        updateSummary();
-    } catch (err) {
-        setApiStatus(`Sinkron gagal: ${err.message}`, true);
-    } finally {
-        if (button) { button.disabled = false; button.textContent = original; }
     }
 });

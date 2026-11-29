@@ -182,12 +182,11 @@ $('bays').addEventListener('drop', (e) => {
             : {
                 id: null,
                 number: currentDrag.container.number,
-                size: currentDrag.container.feet.includes('40') ? '40 FT' : '20 FT',
-                loadingPort: normalizePort($('stowageLoadingPort')?.value || currentDrag.container.loadingPort),
-                port: normalizePort($('stowageDestinationPort')?.value || currentDrag.container.port),
+                size: normalizeSizeLabel(currentDrag.container.feet || currentDrag.container.size),
+                loadingPort: normalizePort(currentDrag.container.loadingPort || $('stowageLoadingPort')?.value || ''),
+                port: normalizePort(currentDrag.container.port || $('stowageDestinationPort')?.value || ''),
                 weight: currentDrag.container.weight,
                 type: currentDrag.container.type || 'DC',
-                remarks: currentDrag.container.remarks || '',
                 dir40: 'forward'
             }
         : null;
@@ -285,21 +284,21 @@ $('bays').addEventListener('drop', (e) => {
             alert(`Kontainer ${c.number} sudah berada di ${bayLabel(duplicate.bay)} · ${getCellNo(duplicate.bay, duplicate.slot)}.`);
             return;
         }
-        const is40 = c.feet.includes('40');
+        const size = normalizeSizeLabel(c.feet || c.size);
+        const is40 = size === '40 FT';
         const newItem = {
             id: String(Date.now()) + '-' + Math.random().toString(16).slice(2),
-            containerId: c.id || null,
+            containerId: c.id || c.containerId || null,
             bay: targetBay,
             slot: targetSlot,
             cellNo: getCellNo(targetBay, targetSlot),
             number: String(c.number || '').trim().toUpperCase(),
-            size: is40 ? '40 FT' : '20 FT',
+            size,
             dir40: is40 ? evalRes.dir40 : null,
             port: normalizePort(c.port),
             loadingPort: normalizePort(c.loadingPort),
             weight: c.weight,
             type: c.type || 'DC',
-            remarks: c.remarks || '',
             mov: 1
         };
         records.push(newItem);
@@ -319,18 +318,48 @@ $('bays').addEventListener('dragend', () => {
 $('shipName').addEventListener('input', save);
 $('voyage').addEventListener('input', save);
 $('stowageDate')?.addEventListener('change', save);
-$('stowageLoadingPort')?.addEventListener('change', () => {
-    save();
-    render(true);
-});
-$('stowageDestinationPort')?.addEventListener('change', () => {
-    save();
-    render(true);
-});
+$('stowageLoadingPort')?.addEventListener('change', save);
+$('stowageDestinationPort')?.addEventListener('change', save);
 $('clearAllBtn').addEventListener('click', clearAll);
-$('resetAllBtn')?.addEventListener('click', clearAll);
-$('containerActionsMenu')?.addEventListener('click', (e) => {
-    if (e.target.closest('button')) e.currentTarget.open = false;
+$('clearContentOnlyBtn').addEventListener('click', async () => {
+    const btn = $('clearContentOnlyBtn');
+    if (btn.disabled) return;
+    if (!confirm('Kosongkan seluruh posisi kontainer di Bay Content pada plan aktif?')) return;
+
+    closeClearDataModal();
+    btn.disabled = true;
+    if (typeof showBaySkeleton === 'function') showBaySkeleton();
+    try {
+        await clearBayContent();
+    } catch (err) {
+        alert('Gagal mengosongkan Bay Content: ' + err.message);
+    } finally {
+        if (typeof hideBaySkeleton === 'function') hideBaySkeleton();
+        btn.disabled = false;
+    }
+});
+
+$('clearImportedBtn').addEventListener('click', async () => {
+    const btn = $('clearImportedBtn');
+    if (btn.disabled) return;
+    const message = 'HAPUS PERMANEN semua kontainer dari database Laravel (import Excel DAN input manual) dan kosongkan Bay Content? Tindakan ini tidak dapat dibatalkan.';
+    if (!confirm(message)) return;
+
+    closeClearDataModal();
+    btn.disabled = true;
+    if (typeof showAppSkeleton === 'function') showAppSkeleton();
+    try {
+        await clearAllContainersAndBay();
+    } catch (err) {
+        alert('Gagal menghapus semua kontainer: ' + err.message);
+    } finally {
+        if (typeof hideAppSkeleton === 'function') hideAppSkeleton();
+        btn.disabled = false;
+    }
+});
+$('cancelClearDataBtn').addEventListener('click', closeClearDataModal);
+$('clearDataModal').addEventListener('click', (e) => {
+    if (e.target === $('clearDataModal')) closeClearDataModal();
 });
 
 $('showDatabaseBtn').addEventListener('click', showDatabase);
@@ -342,8 +371,6 @@ $('dbSelect').addEventListener('click', (e) => {
         selectDatabaseRecord();
     }
 });
-$('reloadDbBtn')?.addEventListener('click', () => loadDatabase(true));
-
 $('fFeet').addEventListener('change', (e) => {
     const bay = $('fBay').value === 'AH' ? 'AH' : Number($('fBay').value);
     const slot = Number($('fSlot').value);
@@ -371,9 +398,12 @@ $('modal').addEventListener('click', (e) => {
 });
 
 render(false);
+// Tampilkan skeleton sejak awal memuat. api-bridge.js menutupnya setelah
+// container, voyage, dan plan selesai diambil dari Laravel API.
+if (typeof showAppSkeleton === 'function') showAppSkeleton();
 
-// api-bridge.js sudah memuat kontainer/voyage/plan saat halaman dibuka.
-// Hindari dua proses muat yang saling menimpa.
+// Muat daftar kontainer langsung ke dock tetap di bagian atas.
+// Saat bootstrap API masih berjalan, skeleton sudah ditangani oleh api-bridge.js.
 window.addEventListener('load', () => {
     if (databaseRows.length === 0 && !window.__stowageInitializing) {
         ensureSidebarDatabaseLoaded();
