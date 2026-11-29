@@ -38,9 +38,8 @@ function renderAvailableContainerCards() {
     );
 
     const filteredRows = availableRows.filter((r) => {
-        const is40 = r.feet.includes('40');
-        if (sidebarSizeFilter === '20' && is40) return false;
-        if (sidebarSizeFilter === '40' && !is40) return false;
+        const sizeFt = sizeFtFromLabel(r.feet || r.size);
+        if (sidebarSizeFilter !== 'ALL' && sizeFt !== Number(sidebarSizeFilter)) return false;
 
         if (!searchQuery) return true;
         const haystack = String(r.number || '').toLowerCase();
@@ -65,14 +64,19 @@ function renderAvailableContainerCards() {
 
     cardsEl.innerHTML = filteredRows
         .map((r) => {
-            const is40 = r.feet.includes('40');
-            const sizeLabel = is40 ? '40 FT' : '20 FT';
+            const sizeLabel = normalizeSizeLabel(r.feet || r.size);
+            const is40 = sizeLabel === '40 FT';
+            const is21 = sizeLabel === '21 FT';
             const cardBorder = is40
                 ? 'border-amber-300 bg-amber-50/75 hover:border-amber-500'
-                : 'border-sky-300 bg-sky-50/75 hover:border-sky-500';
+                : is21
+                    ? 'border-violet-300 bg-violet-50/75 hover:border-violet-500'
+                    : 'border-sky-300 bg-sky-50/75 hover:border-sky-500';
             const badgeStyle = is40
                 ? 'bg-amber-200 text-amber-950'
-                : 'bg-sky-200 text-sky-950';
+                : is21
+                    ? 'bg-violet-200 text-violet-950'
+                    : 'bg-sky-200 text-sky-950';
 
             return `
             <div draggable="true" data-pool-index="${r.index}" title="${esc(r.remarks || 'Seret kartu kontainer ini ke slot Bay')}"
@@ -163,33 +167,68 @@ $('availableContainerCards')?.addEventListener('dragend', () => {
 $('tonnageSort')?.addEventListener('change', (e) => { sidebarTonnageSort = e.target.value || 'none'; renderAvailableContainerCards(); });
 
 
-// Import Loading List Excel sheet LL langsung ke database Laravel (sama seperti LPC).
+// Import Loading List Excel langsung ke database Laravel (sama seperti LPC).
 const normImportNo = (v) => String(v ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 const importKey = (v) => String(v ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
-const isIsoContainerNo = (v) => /^[A-Z]{4}\d{7}$/.test(normImportNo(v));
+const ISO_CONTAINER_NO = /^[A-Z]{4}\d{7}$/;
+const isIsoContainerNo = (v) => ISO_CONTAINER_NO.test(normImportNo(v));
+
+function parseImportContainerNo(value) {
+    const normalized = normImportNo(value);
+    if (ISO_CONTAINER_NO.test(normalized)) return normalized;
+    // Sebagian Loading List memberi prefix/suffix pada nomor kontainer.
+    const candidate = normalized.slice(-11);
+    return ISO_CONTAINER_NO.test(candidate) ? candidate : null;
+}
+
+function parseImportSize(value) {
+    const match = String(value ?? '').match(/\b(20|21|40)\b/);
+    if (!match) return 0;
+    const ft = Number(match[1]);
+    return [20, 21, 40].includes(ft) ? ft : 0;
+}
+
+function parseImportNumber(value) {
+    if (typeof value === 'number') return Number.isFinite(value) ? value : 0;
+    // Format Excel umum memakai koma sebagai desimal: 23,5 -> 23.5.
+    const parsed = Number(String(value ?? '').trim().replace(',', '.'));
+    return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function findImportSheet(wb) {
+    const exact = wb.SheetNames.find((name) => name.trim().toLowerCase() === 'll');
+    if (exact) return exact;
+    const noContainerKeys = ['nocontainer', 'containerno', 'nomorcontainer', 'nomorkontainer'];
+    return wb.SheetNames.find((name) => {
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, defval: '', raw: true });
+        return rows.some((row) => row.some((cell) => noContainerKeys.includes(importKey(cell))));
+    }) || null;
+}
 
 async function importLoadingList(file) {
-    if (!window.XLSX) throw new Error('Pembaca Excel belum termuat. Periksa koneksi lalu muat ulang.');
+    if (!window.XLSX) throw new Error('Library pembaca Excel belum termuat. Periksa koneksi lalu muat ulang.');
     if (!window.StowageAPI?.importContainers) throw new Error('Endpoint import Laravel belum tersedia. Muat ulang halaman.');
 
     const wb = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: false });
-    const sheetName = wb.SheetNames.find(n => n.trim().toLowerCase() === 'll');
-    if (!sheetName) throw new Error('Sheet LL tidak ditemukan. Import dibatalkan agar tidak membaca sheet yang salah.');
-    const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, defval: '', raw: false });
-    const headerIndex = rows.findIndex(row =>
-        row.some(cell => ['nocontainer', 'containerno', 'nomorcontainer', 'nomorkontainer'].includes(importKey(cell)))
+    const sheetName = findImportSheet(wb);
+    if (!sheetName) throw new Error('Sheet berisi NO CONTAINER tidak ditemukan pada file Excel.');
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, defval: '', raw: true });
+    const headerIndex = rows.findIndex((row) =>
+        row.some((cell) => ['nocontainer', 'containerno', 'nomorcontainer', 'nomorkontainer'].includes(importKey(cell)))
     );
-    if (headerIndex < 0) throw new Error('Header NO CONTAINER tidak ditemukan pada sheet LL.');
+    if (headerIndex < 0) throw new Error(`Header NO CONTAINER tidak ditemukan pada sheet ${sheetName}.`);
 
     const headers = rows[headerIndex].map(importKey);
-    const findCol = (...keys) => headers.findIndex(h => keys.includes(h));
+    const findCol = (...keys) => headers.findIndex((h) => keys.includes(h));
     const col = {
-        no: findCol('nocontainer', 'containerno', 'nomorcontainer', 'nomorkontainer'),
-        weight: findCol('tonase', 'weight', 'berat'),
-        description: findCol('description', 'deskripsi'),
+        no: findCol('nocontainer', 'containerno', 'nomorcontainer', 'nomorkontainer', 'container', 'kontainer'),
+        weight: findCol('tonase', 'weight', 'berat', 'weightton', 'grossweight'),
+        description: findCol('description', 'deskripsi', 'desc'),
         seal: findCol('seal', 'sealno', 'nomorseal'),
-        size20: findCol('20', '20ft', '20feet'),
-        size40: findCol('40', '40ft', '40feet'),
+        size20: findCol('20', '20ft', '20feet', 'size20'),
+        size21: findCol('21', '21ft', '21feet', 'size21'),
+        size40: findCol('40', '40ft', '40feet', '40hc', '40hq', 'size40'),
+        size: findCol('size', 'feet', 'ft', 'ukuran', 'ukurankontainer', 'sizecontainer', 'containersize'),
         remarks: findCol('remarks', 'remark', 'keterangan', 'catatan', 'note')
     };
     if (col.no < 0) throw new Error('Kolom NO CONTAINER tidak ditemukan.');
@@ -200,24 +239,26 @@ async function importLoadingList(file) {
     const seen = new Set();
 
     for (const row of rows.slice(headerIndex + 1)) {
-        const rawNo = String(row[col.no] ?? '').trim();
-        if (!rawNo) continue;
-        const number = normImportNo(rawNo);
-        if (!isIsoContainerNo(number)) { ignoredNonContainer++; continue; }
+        const number = parseImportContainerNo(row[col.no]);
+        if (!number) {
+            if (String(row[col.no] ?? '').trim()) ignoredNonContainer++;
+            continue;
+        }
 
-        const val20 = col.size20 >= 0 ? Number(String(row[col.size20] ?? '').replace(',', '.')) : 0;
-        const val40 = col.size40 >= 0 ? Number(String(row[col.size40] ?? '').replace(',', '.')) : 0;
-        const sizeFt = val40 > 0 ? 40 : val20 > 0 ? 20 : 0;
+        const val20 = col.size20 >= 0 ? parseImportNumber(row[col.size20]) : 0;
+        const val21 = col.size21 >= 0 ? parseImportNumber(row[col.size21]) : 0;
+        const val40 = col.size40 >= 0 ? parseImportNumber(row[col.size40]) : 0;
+        let sizeFt = val40 > 0 ? 40 : val21 > 0 ? 21 : val20 > 0 ? 20 : 0;
+        if (!sizeFt && col.size >= 0) sizeFt = parseImportSize(row[col.size]);
         if (!sizeFt) { invalidSize++; continue; }
         if (seen.has(number)) continue;
         seen.add(number);
 
-        const weightText = col.weight >= 0 ? String(row[col.weight] ?? '').replace(',', '.').trim() : '';
         containers.push({
             number,
             feet: `${sizeFt} FT`,
             type: 'DC',
-            weight: weightText && Number.isFinite(Number(weightText)) ? Number(weightText) : 0,
+            weight: col.weight >= 0 ? parseImportNumber(row[col.weight]) : 0,
             description: col.description >= 0 ? String(row[col.description] ?? '').trim() : '',
             seal: col.seal >= 0 ? String(row[col.seal] ?? '').trim() : '',
             remarks: col.remarks >= 0 ? String(row[col.remarks] ?? '').trim() : '',
@@ -235,7 +276,12 @@ async function importLoadingList(file) {
 
     const result = await window.StowageAPI.importContainers(containers);
     const counts = result.data || {};
-    await window.loadDatabaseFromLaravel(true);
+    try {
+        await window.loadDatabaseFromLaravel(true);
+    } catch (err) {
+        // Import sudah berhasil; gagal refresh daftar tidak boleh dilaporkan sebagai gagal import.
+        console.warn('[Import Loading List] Refresh daftar gagal:', err);
+    }
     renderAvailableContainerCards();
 
     const added = Number(counts.inserted || 0);

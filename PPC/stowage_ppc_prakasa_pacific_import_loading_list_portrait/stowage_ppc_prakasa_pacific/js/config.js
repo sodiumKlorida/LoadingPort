@@ -1,5 +1,5 @@
 // Database utama memakai API Laravel yang sama dengan LPC (lihat api-bridge.js).
-const VALID_SIZE_LABELS = ['20 FT', '40 FT'];
+const VALID_SIZE_LABELS = ['20 FT', '21 FT', '40 FT'];
 
 function normalizeSizeLabel(value) {
     const ft = Number(String(value ?? '').match(/\d+/)?.[0] || 20);
@@ -12,7 +12,7 @@ function sizeFtFromLabel(value) {
 }
 
 function isSingleCellSize(value) {
-    return sizeFtFromLabel(value) === 20;
+    return [20, 21].includes(sizeFtFromLabel(value));
 }
 
 let databaseRows = [];

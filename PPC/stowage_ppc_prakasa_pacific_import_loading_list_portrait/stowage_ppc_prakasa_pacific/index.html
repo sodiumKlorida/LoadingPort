@@ -60,7 +60,7 @@
         <div class="flex shrink-0 items-center gap-2">
                 <button type="button" id="mobileSidebarBtn" title="Tampilkan Main Menu" aria-label="Tampilkan Main Menu"
                     class="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-700 bg-slate-800 text-lg font-semibold text-white transition hover:bg-slate-700">
-                    ☰
+                    â˜°
                 </button>
             <button type="button" id="mobilePrintBtn"
                 class="rounded-xl bg-sky-500 px-3 py-1.5 text-xs font-bold text-slate-950 transition hover:bg-sky-400">
@@ -233,7 +233,7 @@
                     </button>
                     <button type="button" id="importContainerBtn"
                         class="flex w-full items-center justify-center gap-2 rounded-2xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 shadow-sm transition hover:bg-slate-50">
-                        ↑ Import Excel
+                        â†‘ Import Excel
                     </button>
                     <input type="file" id="importContainerFile" accept=".xlsx,.xls,.csv" class="hidden">
                     <button type="button" id="clearAllBtn"
@@ -260,7 +260,7 @@
             <section id="containerDock" class="container-dock shrink-0 rounded-xl border border-slate-200 bg-white shadow-md print:hidden">
                 <div class="container-dock-toolbar">
                     <button type="button" id="showSidebarBtn" title="Tampilkan Main Menu" aria-label="Tampilkan Main Menu"
-                        class="container-dock-menu hidden h-9 w-9 items-center justify-center rounded-lg text-lg font-bold">☰</button>
+                        class="container-dock-menu hidden h-9 w-9 items-center justify-center rounded-lg text-lg font-bold">â˜°</button>
                     <button type="button" id="hideSidebarBtn" title="Sembunyikan Main Menu" aria-label="Sembunyikan Main Menu"
                         class="container-dock-action hidden h-9 w-9 items-center justify-center rounded-lg p-0">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
@@ -274,7 +274,7 @@
                     </div>
                     <input id="sidebarContainerSearch" inputmode="numeric" enterkeyhint="search" aria-label="Cari nomor kontainer" placeholder="Cari nomor kontainer..."
                         class="container-dock-search">
-                    <button type="button" id="clearSidebarContainerSearchBtn" title="Hapus pencarian" class="container-dock-clear hidden">×</button>
+                    <button type="button" id="clearSidebarContainerSearchBtn" title="Hapus pencarian" class="container-dock-clear hidden">Ã—</button>
                     <select id="sidebarSizeFilter" class="container-dock-select" aria-label="Filter ukuran kontainer">
                         <option value="ALL">Semua</option>
                         <option value="20">20 FT</option>
@@ -290,7 +290,7 @@
                         <div class="container-dock-actions-menu">
                             <button type="button" id="refreshSidebarDbBtn" class="container-dock-action">Refresh DB</button>
                             <button type="button" id="refreshApiBtn" class="container-dock-action">Refresh Voyage/Plan</button>
-                            <button type="button" id="manualCloudSyncBtn" class="container-dock-sync">↻ Sinkron</button>
+                            <button type="button" id="manualCloudSyncBtn" class="container-dock-sync">â†» Sinkron</button>
                             <button type="button" id="resetAllBtn"
                                 class="container-dock-action border-rose-200 text-rose-700 hover:bg-rose-50"
                                 title="Pilih reset konten Bay atau semua data">Reset Data</button>
@@ -339,7 +339,7 @@
         <div class="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl">
             <h2 id="resetChoiceTitle" class="text-base font-extrabold text-slate-900">Pilih data yang akan dikosongkan</h2>
             <p class="mt-2 text-sm leading-relaxed text-slate-600">
-                Reset konten Bay saja atau hapus semua data termasuk database master Google Sheets.
+                Reset konten Bay saja atau hapus semua data termasuk master kontainer di database Laravel.
             </p>
             <div class="mt-5 grid gap-2">
                 <button type="button" id="resetBayOnlyBtn"
@@ -350,7 +350,7 @@
                 <button type="button" id="clearAllDataBtn"
                     class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-left transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-60">
                     <span class="block text-sm font-bold text-rose-900">Kosongkan semua data + DB</span>
-                    <span class="mt-1 block text-xs leading-relaxed text-rose-800">Reset posisi Bay dan hapus seluruh baris database kontainer bersama di Google Sheets.</span>
+                    <span class="mt-1 block text-xs leading-relaxed text-rose-800">Reset posisi Bay dan hapus seluruh kontainer di database Laravel.</span>
                 </button>
             </div>
             <p id="resetChoiceStatus" class="mt-3 hidden text-xs font-semibold leading-relaxed text-rose-700" role="status" aria-live="polite"></p>
@@ -393,7 +393,7 @@
                     <div class="grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1">
                         <button type="button" id="showDatabaseBtn"
                             class="rounded-lg bg-white px-3 py-2 text-xs font-bold text-sky-700 shadow-sm transition">
-                            Database Google Sheets
+                            Database Laravel
                         </button>
                         <button type="button" id="showManualBtn"
                             class="rounded-lg px-3 py-2 text-xs font-bold text-slate-600 transition hover:text-slate-900">
@@ -402,7 +402,7 @@
                     </div>
                 </div>
 
-                <!-- Google Sheets Panel -->
+                <!-- Panel master kontainer dari Laravel API -->
                 <div id="databasePanel" class="hidden space-y-3">
                     <div class="flex flex-col gap-1">
                         <label for="dbSearch" class="text-xs font-bold text-slate-700">Cari Nomor Kontainer</label>
@@ -513,20 +513,17 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-    <script>
-        window.STOWAGE_API_BASE = 'https://wrench-regular-glitzy.ngrok-free.dev/api';
-    </script>
-    <script src="js/config.js"></script>
-    <script src="js/ui-state.js"></script>
-    <script src="js/stowage-rules.js"></script>
-    <script src="js/drag-state.js"></script>
-    <script src="js/calculations-utils.js"></script>
-    <script src="js/render.js"></script>
-    <script src="js/database.js"></script>
-    <script src="js/modal.js"></script>
-    <script src="js/app.js"></script>
-    <script src="js/api-bridge.js"></script>
-    <script src="js/print-layout.js"></script>
+    <script src="js/config.js?v=api-20261129"></script>
+    <script src="js/ui-state.js?v=api-20261129"></script>
+    <script src="js/stowage-rules.js?v=api-20261129"></script>
+    <script src="js/drag-state.js?v=api-20261129"></script>
+    <script src="js/calculations-utils.js?v=api-20261129"></script>
+    <script src="js/render.js?v=api-20261129"></script>
+    <script src="js/database.js?v=api-20261129"></script>
+    <script src="js/modal.js?v=api-20261129"></script>
+    <script src="js/app.js?v=api-20261129"></script>
+    <script src="js/api-bridge.js?v=api-20261129"></script>
+    <script src="js/print-layout.js?v=api-20261129"></script>
 </body>
 
 </html>

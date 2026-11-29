@@ -1,12 +1,10 @@
 
 /*
- * Laravel API bridge for Stowage Plan PPC.
- * Laravel API endpoint. Override window.STOWAGE_API_BASE before this file loads if needed.
- * Current ngrok tunnel:
- * https://wrench-regular-glitzy.ngrok-free.dev/api
+ * Satu-satunya client API Stowage Plan LPC.
+ * Server Laravel: https://wrench-regular-glitzy.ngrok-free.dev -> http://localhost:8000
  */
 (() => {
-  const API_BASE = (window.STOWAGE_API_BASE || 'https://wrench-regular-glitzy.ngrok-free.dev/api').replace(/\/$/, '');
+  const API_BASE = 'https://wrench-regular-glitzy.ngrok-free.dev/api';
   let activeVoyageId = null;
   let activePlanId = null;
   let saveTimer = null;
@@ -194,7 +192,7 @@
     }
   };
 
-  // Override the former SheetDB loader; all container choices now come from Laravel.
+  // Semua pilihan kontainer berasal dari Laravel API.
   window.loadDatabaseFromLaravel = async function(forceRefresh = false) {
     const status = document.getElementById('dbStatus');
     if (status) status.textContent = 'Mengambil daftar kontainer dari Laravel API...';
@@ -209,7 +207,7 @@
 
   window.loadDatabase = window.loadDatabaseFromLaravel;
 
-  // Prevent the old SheetDB sidebar loader from using stale browser cache.
+  // Pastikan daftar sidebar selalu diambil ulang dari Laravel API.
   window.ensureSidebarDatabaseLoaded = async function(forceRefresh = false) {
     const status = document.getElementById('availableDbStatus');
     if (!forceRefresh && databaseRows.length > 0) {
@@ -235,7 +233,10 @@
     select.innerHTML = voyages.length
       ? voyages.map(v => `<option value="${v.id}">${v.voyage_no} · ${v.loading_port || '-'} → ${v.destination_port || '-'}</option>`).join('')
       : '<option value="">Belum ada voyage</option>';
-    if (!voyages.length) throw new Error('Belum ada voyage. Buat voyage terlebih dahulu melalui API.');
+    if (!voyages.length) {
+      setApiStatus('Belum ada voyage di database. Buat voyage terlebih dahulu lewat API.', true);
+      return voyages;
+    }
     const previous = activeVoyageId && voyages.some(v => Number(v.id) === Number(activeVoyageId));
     activeVoyageId = previous ? Number(activeVoyageId) : Number(voyages[0].id);
     select.value = String(activeVoyageId);
@@ -318,7 +319,7 @@
   function getPlanSignature(body, positions) {
     const rows = JSON.stringify(positions.map((p) => [
       p.id ?? '', p.container_id ?? '', p.bay ?? '', p.slot ?? '',
-      p.cell_no ?? '', p.mov ?? '', p.dir40 ?? ''
+      p.cell_no ?? '', p.mov ?? '', p.dir40 ?? '', JSON.stringify(p.container ?? {})
     ].join('|')).sort());
     const explicit = body?.data?.snapshot_no ?? body?.data?.version ?? body?.data?.updated_at
       ?? body?.snapshot_no ?? body?.version ?? body?.updated_at;
@@ -560,18 +561,27 @@
       saveTimer = null;
       saveQueue = saveQueue.then(persistPositionsNow).catch(err => {
         setApiStatus(`Gagal menyimpan ke API: ${err.message}`, true);
+        // Izinkan polling mengambil kembali kondisi kanonis dari database.
+        localDirty = false;
       });
     }, 650);
   };
 
   async function initializeApiBridge() {
     ensureApiToolbar();
-    try {
-      await loadContainerPool();
-      await loadVoyages();
-      await loadPlansForVoyage();
-    } catch (err) {
-      setApiStatus(`Koneksi API gagal: ${err.message}`, true);
+    // Setiap sumber data dimuat mandiri. Kegagalan salah satu endpoint tidak
+    // boleh menghalangi layout membaca posisi yang sudah ada di database.
+    const loaders = [
+      ['kontainer', loadContainerPool],
+      ['voyage', loadVoyages],
+      ['plan dan posisi', loadPlansForVoyage]
+    ];
+    for (const [label, loader] of loaders) {
+      try {
+        await loader();
+      } catch (err) {
+        setApiStatus(`Gagal memuat ${label}: ${err.message}`, true);
+      }
     }
   }
 
