@@ -1,27 +1,39 @@
-// Sidebar desktop dapat disembunyikan; pada layar kecil berfungsi sebagai drawer.
-function setSidebarCollapsed(collapsed) {
- const app=$('appRoot'); if(!app) return;
- if(window.innerWidth>=1280){
-  app.classList.toggle('sidebar-collapsed',collapsed);
-  $('showSidebarBtn')?.classList.toggle('hidden',!collapsed);
-  $('hideSidebarBtn')?.classList.toggle('hidden',collapsed);
- }
- else if(collapsed) closeMobileSidebar(); else openMobileSidebar();
+// Satu kontrol toggle di dock dipakai untuk sidebar desktop dan drawer mobile.
+// Breakpoint mengikuti CSS PPC: desktop dimulai pada 1280px.
+const isDesktopLayout = () => window.innerWidth >= 1280;
+
+function isSidebarCollapsed() {
+  if (isDesktopLayout()) return $("appRoot")?.classList.contains("sidebar-collapsed") || false;
+  return $("appSidebar")?.classList.contains("-translate-x-full") || false;
 }
-$('hideSidebarBtn')?.addEventListener('click',()=>setSidebarCollapsed(true));
-$('showSidebarBtn')?.addEventListener('click',()=>setSidebarCollapsed(false));
-window.addEventListener('resize',()=>{
- const app=$('appRoot');
- if(window.innerWidth<1280){
-  app?.classList.remove('sidebar-collapsed');
-  $('showSidebarBtn')?.classList.add('hidden');
-  $('hideSidebarBtn')?.classList.add('hidden');
- } else {
-  const collapsed=app?.classList.contains('sidebar-collapsed') || false;
-  $('showSidebarBtn')?.classList.toggle('hidden',!collapsed);
-  $('hideSidebarBtn')?.classList.toggle('hidden',collapsed);
- }
+
+function updateDockSidebarToggle() {
+  const btn = $("sidebarDockToggle");
+  if (!btn) return;
+  const collapsed = isSidebarCollapsed();
+  btn.innerHTML = collapsed
+    ? '<svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 18l6-6-6-6" /></svg>'
+    : '<svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 18l-6-6 6-6" /></svg>';
+  btn.title = collapsed ? "Tampilkan panel samping" : "Sembunyikan panel samping";
+  btn.setAttribute("aria-label", btn.title);
+  btn.setAttribute("aria-expanded", String(!collapsed));
+}
+
+function setSidebarCollapsed(collapsed) {
+  const app = $("appRoot");
+  if (!app) return;
+  if (isDesktopLayout()) app.classList.toggle("sidebar-collapsed", collapsed);
+  else if (collapsed) closeMobileSidebar();
+  else openMobileSidebar();
+  updateDockSidebarToggle();
+}
+
+$("sidebarDockToggle")?.addEventListener("click", () => setSidebarCollapsed(!isSidebarCollapsed()));
+window.addEventListener("resize", () => {
+  if (!isDesktopLayout()) $("appRoot")?.classList.remove("sidebar-collapsed");
+  updateDockSidebarToggle();
 });
+updateDockSidebarToggle();
 
 function printStowage() {
     window.print();
@@ -63,6 +75,7 @@ function setApiStatus(message, isError = false) {
     const el = $('cloudSyncStatus');
     if (!el) return;
     el.textContent = message;
+    el.classList.remove('text-slate-500');
     el.classList.toggle('text-rose-700', Boolean(isError));
     el.classList.toggle('text-emerald-700', !isError);
 }

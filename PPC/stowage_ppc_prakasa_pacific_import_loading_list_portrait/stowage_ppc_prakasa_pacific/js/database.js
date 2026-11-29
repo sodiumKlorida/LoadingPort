@@ -80,7 +80,7 @@ function renderAvailableContainerCards() {
 
             return `
             <div draggable="true" data-pool-index="${r.index}" title="${esc(r.remarks || 'Seret kartu kontainer ini ke slot Bay')}"
-                class="pool-container-card cursor-grab active:cursor-grabbing rounded-xl border p-2.5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${cardBorder}">
+                class="pool-container-card flex min-h-11 min-w-[165px] max-w-[240px] basis-[220px] shrink-0 cursor-grab flex-col justify-center rounded-lg border px-2 py-1.5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md active:cursor-grabbing ${cardBorder}">
                 <div class="flex items-center justify-between gap-2">
                     <span class="font-mono text-xs font-black tracking-tight text-slate-900">${esc(r.number)}</span>
                     <span class="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-extrabold ${badgeStyle}">${sizeLabel}</span>
@@ -103,11 +103,21 @@ $('clearSidebarContainerSearchBtn')?.addEventListener('click', () => {
     $('sidebarContainerSearch').focus();
 });
 
-$('refreshSidebarDbBtn')?.addEventListener('click', () => {
-    ensureSidebarDatabaseLoaded(true);
+$('refreshSidebarDbBtn')?.addEventListener('click', async () => {
+    const btn = $('refreshSidebarDbBtn');
+    if (btn) { btn.disabled = true; btn.classList.add('is-loading'); }
+    try {
+        if (typeof window.refreshAllLaravelData === 'function') await window.refreshAllLaravelData();
+        else await ensureSidebarDatabaseLoaded(true);
+        renderAvailableContainerCards();
+    } catch (err) {
+        alert('Gagal memuat ulang data Laravel: ' + err.message);
+    } finally {
+        if (btn) { btn.disabled = false; btn.classList.remove('is-loading'); }
+    }
 });
 
-$('sidebarSizeFilter')?.addEventListener('change', (e) => {
+$('sidebarSizeFilterSelect')?.addEventListener('change', (e) => {
     sidebarSizeFilter = e.target.value || 'ALL';
     renderAvailableContainerCards();
 });

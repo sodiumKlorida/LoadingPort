@@ -23,7 +23,7 @@ let programmaticScrollTimer = null;
 
 // Sidebar View & Filter State
 let sidebarViewMode = 'main'; // 'main' | 'containers'
-let sidebarSizeFilter = 'ALL'; // 'ALL' | '20' | '40'
+let sidebarSizeFilter = 'ALL'; // 'ALL' | '20' | '21' | '40'
 let sidebarTonnageSort = 'none'; // 'none' | 'asc' | 'desc'
 
 // Drag & Drop State (baik dari slot bay maupun dari list container sidebar)

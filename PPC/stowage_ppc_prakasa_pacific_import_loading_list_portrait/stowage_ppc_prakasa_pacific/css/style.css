@@ -283,8 +283,6 @@
   background-size: 4px 4px;
   background-repeat: no-repeat;
 }
-#sidebarSizeFilter { width: 90px; }
-#tonnageSort { width: 108px; }
 .container-dock-actions { position: relative; flex: 0 0 auto; }
 .container-dock-actions-toggle {
   display: flex;
@@ -509,9 +507,6 @@
   .container-dock-search { flex: 1 1 180px; max-width: none; }
   .container-dock-status { flex: 1 1 100%; max-width: none; order: 10; }
 }
-@media screen and (min-width: 768px) and (max-width: 1279px) {
-  #showSidebarBtn { display: inline-flex !important; }
-}
 @media screen and (max-width: 1279px) and (min-width: 768px) {
   .bay-scroll-area > .bay-panel { min-height: 310px; }
   .bay-scroll-area > .bay-panel[data-bay-panel="13"],
@@ -562,7 +557,6 @@
 }
 @media screen and (max-width: 767px) {
   #mainWorkspace { height: calc(100dvh - 56px) !important; }
-  #showSidebarBtn { display: none !important; }
 }
 @media screen and (max-width: 1279px) {
   #appSidebar {
@@ -580,9 +574,6 @@
 @media screen and (min-width: 1280px) {
   #appRoot.sidebar-collapsed #appSidebar { display: none !important; }
   #appRoot.sidebar-collapsed #mainWorkspace { width: 100% !important; }
-  #appRoot.sidebar-collapsed #showSidebarBtn { display: inline-flex !important; }
-  #appRoot.sidebar-collapsed #hideSidebarBtn { display: none !important; }
-  #appRoot:not(.sidebar-collapsed) #hideSidebarBtn { display: inline-flex !important; }
 }
 #panel-AH .grid.grid-cols-2,
 .bay-panel[data-bay-panel="AH"] .grid.grid-cols-2 {
@@ -616,5 +607,5 @@
   .print-page-grid .bay-panel > div:nth-child(2) { max-height: 126mm !important; }
   .print-page-grid .bay-panel .slot-card { height: 23mm !important; max-height: 23mm !important; }
   .print-page-grid .bay-panel aside { max-height: 100% !important; }
-  #appRoot.sidebar-collapsed #appSidebar, #showSidebarBtn, #importContainerBtn, #importContainerFile { display:none !important; }
+  #appRoot.sidebar-collapsed #appSidebar, #importContainerBtn, #importContainerFile { display:none !important; }
 }
