@@ -223,8 +223,10 @@ function renderBayCard(b) {
   if (b === 'AH') {
     contentHTML = `
       <div class="grid flex-1 grid-cols-[minmax(0,1fr)_108px] md:grid-cols-[minmax(0,1fr)_196px] gap-3 p-3 print:grid-cols-[minmax(0,1fr)_18mm] print:gap-1.5 print:p-2">
-        <div class="flex flex-col justify-center rounded-2xl border border-slate-200 bg-slate-50/60 p-3 print:rounded-lg print:border-slate-400 print:bg-white print:p-1.5">
-          <div class="mx-auto grid w-full max-w-[340px] grid-cols-2 gap-3 print:max-w-[340px] print:gap-[3.5rem] px-[2rem]">
+        
+      <div class="flex flex-col justify-center rounded-2xl border border-slate-200 bg-slate-50/60 p-3 print:rounded-lg print:border-slate-400 print:bg-white print:p-1.5">
+          
+        <div class="mx-auto grid w-full max-w-[555px] grid-cols-2 gap-[5rem] print:max-w-[340px] print:gap-[3.5rem] print:px-[2rem]">
             ${[4, 3].map((s) => slotCardHTML('AH', s, true)).join('')}
           </div>
         </div>
