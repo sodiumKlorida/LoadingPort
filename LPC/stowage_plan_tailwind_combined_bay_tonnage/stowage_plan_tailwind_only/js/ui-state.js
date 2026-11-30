@@ -113,26 +113,37 @@ const CONTAINER_SKELETON_CARD = `
     </div>
   </div>`;
 
-// Skeleton pertama kali dibatasi maksimal ~2 detik sejak navigasi, walau API
-// masih berjalan. Data tetap dimuat di latar belakang dan langsung menggambar
-// ulang Bay/Dock begitu tersedia.
-const INITIAL_SKELETON_MAX_MS = 1900;
-let initialSkeletonDeadlineArmed = true;
+// Skeleton awal sengaja ditampilkan minimal ~4 detik sejak skeleton muncul.
+// Data tetap dimuat di latar belakang; API yang selesai lebih cepat tidak memotongnya.
+const INITIAL_SKELETON_MIN_MS = 4000;
+const skeletonNow = () => (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now());
+let initialSkeletonActive = false;
 let initialSkeletonTimer = null;
+let initialSkeletonShownAt = 0;
 
-function scheduleInitialSkeletonDeadline() {
-    if (!initialSkeletonDeadlineArmed || initialSkeletonTimer) return;
-    initialSkeletonDeadlineArmed = false;
-    const elapsed = typeof performance !== 'undefined' && performance.now ? performance.now() : 0;
-    const delay = Math.max(0, INITIAL_SKELETON_MAX_MS - elapsed);
-    initialSkeletonTimer = window.setTimeout(() => {
+function finishInitialSkeleton() {
+    if (!initialSkeletonActive) return;
+    initialSkeletonActive = false;
+    if (initialSkeletonTimer) {
+        window.clearTimeout(initialSkeletonTimer);
         initialSkeletonTimer = null;
-        const bays = $('bays');
-        const cards = $('availableContainerCards');
-        if ((bays && bays.dataset.skeleton === '1') || (cards && cards.dataset.skeleton === '1')) {
-            hideAppSkeleton();
-        }
-    }, delay);
+    }
+    hideContainerSkeleton();
+    hideBaySkeleton();
+}
+
+function showInitialAppSkeleton() {
+    if (initialSkeletonActive) return;
+    initialSkeletonActive = true;
+    initialSkeletonShownAt = skeletonNow();
+    initialSkeletonTimer = window.setTimeout(finishInitialSkeleton, INITIAL_SKELETON_MIN_MS);
+    showContainerSkeleton();
+    showBaySkeleton();
+}
+
+function hideInitialAppSkeleton() {
+    if (!initialSkeletonActive) return;
+    if (skeletonNow() - initialSkeletonShownAt >= INITIAL_SKELETON_MIN_MS) finishInitialSkeleton();
 }
 
 // Counter membuat skeleton aman bila beberapa proses (load + import/reset)
@@ -207,16 +218,11 @@ function hideBaySkeleton() {
 }
 
 function showAppSkeleton() {
-    scheduleInitialSkeletonDeadline();
     showContainerSkeleton();
     showBaySkeleton();
 }
 
 function hideAppSkeleton() {
-    if (initialSkeletonTimer) {
-        window.clearTimeout(initialSkeletonTimer);
-        initialSkeletonTimer = null;
-    }
     hideContainerSkeleton();
     hideBaySkeleton();
 }
@@ -225,6 +231,8 @@ window.showContainerSkeleton = showContainerSkeleton;
 window.hideContainerSkeleton = hideContainerSkeleton;
 window.showBaySkeleton = showBaySkeleton;
 window.hideBaySkeleton = hideBaySkeleton;
+window.showInitialAppSkeleton = showInitialAppSkeleton;
+window.hideInitialAppSkeleton = hideInitialAppSkeleton;
 window.showAppSkeleton = showAppSkeleton;
 window.hideAppSkeleton = hideAppSkeleton;
 

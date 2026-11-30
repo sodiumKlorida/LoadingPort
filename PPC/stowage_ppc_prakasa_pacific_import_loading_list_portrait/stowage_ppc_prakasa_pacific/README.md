@@ -61,7 +61,7 @@ docker inspect laravel_app --format '{{json .Mounts}}'
 ## Perilaku aplikasi
 
 - Saat dibuka, bridge memuat kontainer bersamaan dengan rantai voyage → plan → posisi. Kegagalan salah satu endpoint tidak menghalangi layout membaca posisi yang sudah tersimpan.
-- Skeleton awal ditutup maksimal ~2 detik sejak navigasi. Data yang belum selesai tetap dimuat di latar belakang dan langsung menggambar ulang Bay/Dock saat tersedia.
+- Skeleton awal ditampilkan minimal ~4 detik sejak skeleton muncul. API yang selesai lebih cepat tidak memotong durasi; data tetap dimuat di latar belakang dan langsung menggambar ulang Bay/Dock saat tersedia.
 - Posisi disinkronkan otomatis setiap 5 detik dan segera setelah tab kembali aktif.
 - Setiap penyimpanan posisi membuat snapshot baru di tabel `stowage_snapshots`.
 - Karena layout PPC berbeda dari LPC, bridge memetakan **AFTER HATCH (`AH`) → bay `99`** dan **Tier tampilan `84/82` → tier API `10/8`**, lalu mengembalikannya saat data dibaca. Gunakan voyage/plan terpisah untuk PPC dan LPC agar tidak bertabrakan.

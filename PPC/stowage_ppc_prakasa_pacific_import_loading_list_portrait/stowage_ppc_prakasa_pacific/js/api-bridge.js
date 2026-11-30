@@ -631,14 +631,15 @@
   }
 
   // Initialize immediately so the legacy window-load handlers use the API loader.
-  // Skeleton ditampilkan oleh app.js sebelum script ini berjalan; tutup di sini
-  // setelah container/voyage/plan selesai dimuat (atau gagal).
+  // Skeleton ditampilkan oleh app.js sebelum script ini berjalan. API yang selesai
+  // lebih cepat tidak memotong durasi 4 detik; timer ui-state.js yang menutupnya.
   window.syncStowageNow = pollActivePlan;
 
   window.__stowageInitializing = true;
   initializeApiBridge().finally(() => {
     window.__stowageInitializing = false;
-    if (typeof hideAppSkeleton === 'function') hideAppSkeleton();
+    if (typeof hideInitialAppSkeleton === 'function') hideInitialAppSkeleton();
+    else if (typeof hideAppSkeleton === 'function') hideAppSkeleton();
     // Mulai sinkronisasi otomatis antar user setelah data awal siap.
     startPlanPolling();
   });

@@ -365,10 +365,15 @@ $('modal').addEventListener('click', (e) => {
     if (e.target === $('modal')) closeModal();
 });
 
-render(false);
-// Tampilkan skeleton sejak awal memuat. api-bridge.js menutupnya setelah
-// container, voyage, dan plan selesai diambil dari Laravel API.
-if (typeof showAppSkeleton === 'function') showAppSkeleton();
+// Tampilkan skeleton sebelum render pertama supaya tidak ada kilatan Bay kosong.
+// Skeleton awal diminimal 4 detik; data tetap dimuat di latar belakang.
+if (typeof showInitialAppSkeleton === 'function') {
+    showInitialAppSkeleton();
+} else if (typeof showAppSkeleton === 'function') {
+    showAppSkeleton();
+} else {
+    render(false);
+}
 
 // Muat daftar kontainer langsung ke dock tetap di bagian atas.
 // Saat bootstrap API masih berjalan, skeleton sudah ditangani oleh api-bridge.js.
