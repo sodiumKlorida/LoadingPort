@@ -113,6 +113,28 @@ const CONTAINER_SKELETON_CARD = `
     </div>
   </div>`;
 
+// Skeleton pertama kali dibatasi maksimal ~2 detik sejak navigasi, walau API
+// masih berjalan. Data tetap dimuat di latar belakang dan langsung menggambar
+// ulang Bay/Dock begitu tersedia.
+const INITIAL_SKELETON_MAX_MS = 1900;
+let initialSkeletonDeadlineArmed = true;
+let initialSkeletonTimer = null;
+
+function scheduleInitialSkeletonDeadline() {
+    if (!initialSkeletonDeadlineArmed || initialSkeletonTimer) return;
+    initialSkeletonDeadlineArmed = false;
+    const elapsed = typeof performance !== 'undefined' && performance.now ? performance.now() : 0;
+    const delay = Math.max(0, INITIAL_SKELETON_MAX_MS - elapsed);
+    initialSkeletonTimer = window.setTimeout(() => {
+        initialSkeletonTimer = null;
+        const bays = $('bays');
+        const cards = $('availableContainerCards');
+        if ((bays && bays.dataset.skeleton === '1') || (cards && cards.dataset.skeleton === '1')) {
+            hideAppSkeleton();
+        }
+    }, delay);
+}
+
 // Counter membuat skeleton aman bila beberapa proses (load + import/reset)
 // berjalan bersamaan: skeleton hanya hilang setelah pemilik terakhir selesai.
 function showContainerSkeleton(count = 6) {
@@ -185,11 +207,16 @@ function hideBaySkeleton() {
 }
 
 function showAppSkeleton() {
+    scheduleInitialSkeletonDeadline();
     showContainerSkeleton();
     showBaySkeleton();
 }
 
 function hideAppSkeleton() {
+    if (initialSkeletonTimer) {
+        window.clearTimeout(initialSkeletonTimer);
+        initialSkeletonTimer = null;
+    }
     hideContainerSkeleton();
     hideBaySkeleton();
 }

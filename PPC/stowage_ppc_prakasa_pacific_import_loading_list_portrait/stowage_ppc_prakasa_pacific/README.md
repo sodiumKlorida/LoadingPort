@@ -6,12 +6,12 @@ Seluruh data (voyage, master kontainer, stowage plan, dan posisi Bay) disimpan d
 
 ```text
 index.html (PPC / LPC, hosting statis)
-  -> https://wrench-regular-glitzy.ngrok-free.dev/api
-  -> http://localhost:8000 (Laravel di Docker)
+  -> http://127.0.0.1:8000/api            (default saat dibuka lokal/Docker)
+  -> https://wrench-regular-glitzy.ngrok-free.dev/api (default saat di-hosting publik)
   -> MySQL stowage_db
 ```
 
-Satu-satunya alamat API ada di `js/api-bridge.js`: `https://wrench-regular-glitzy.ngrok-free.dev/api`. Tunnel ngrok harus terus berjalan dan meneruskan ke `localhost:8000`.
+Alamat API dipilih otomatis di `js/api-bridge.js`: lokal (`file://`, `localhost`, `127.0.0.1`) memakai Docker di `127.0.0.1:8000`; hosting lain memakai ngrok. Bisa dipaksa dengan query `?apiBase=https://wrench-regular-glitzy.ngrok-free.dev` atau `?apiBase=http://127.0.0.1:8000/api`.
 
 ## Menjalankan backend
 
@@ -60,7 +60,8 @@ docker inspect laravel_app --format '{{json .Mounts}}'
 
 ## Perilaku aplikasi
 
-- Saat dibuka, bridge memuat kontainer, voyage, plan, lalu posisi secara mandiri. Kegagalan salah satu endpoint tidak menghalangi layout membaca posisi yang sudah tersimpan.
+- Saat dibuka, bridge memuat kontainer bersamaan dengan rantai voyage → plan → posisi. Kegagalan salah satu endpoint tidak menghalangi layout membaca posisi yang sudah tersimpan.
+- Skeleton awal ditutup maksimal ~2 detik sejak navigasi. Data yang belum selesai tetap dimuat di latar belakang dan langsung menggambar ulang Bay/Dock saat tersedia.
 - Posisi disinkronkan otomatis setiap 5 detik dan segera setelah tab kembali aktif.
 - Setiap penyimpanan posisi membuat snapshot baru di tabel `stowage_snapshots`.
 - Karena layout PPC berbeda dari LPC, bridge memetakan **AFTER HATCH (`AH`) → bay `99`** dan **Tier tampilan `84/82` → tier API `10/8`**, lalu mengembalikannya saat data dibaca. Gunakan voyage/plan terpisah untuk PPC dan LPC agar tidak bertabrakan.

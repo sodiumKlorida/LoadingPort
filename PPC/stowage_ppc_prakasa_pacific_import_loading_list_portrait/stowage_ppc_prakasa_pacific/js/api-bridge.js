@@ -1,11 +1,18 @@
 
 /*
  * Satu-satunya client API Stowage Plan PPC.
- * Server Laravel: https://wrench-regular-glitzy.ngrok-free.dev -> http://localhost:8000
+ * Server Laravel bisa diakses lokal (Docker) atau lewat ngrok.
  * Layout AFTER HATCH dan Tier 84/82 dipetakan ke skema API yang sama dengan LPC.
  */
 (() => {
-  const API_BASE = 'https://wrench-regular-glitzy.ngrok-free.dev/api';
+  const REMOTE_API_BASE = 'https://wrench-regular-glitzy.ngrok-free.dev/api';
+  const LOCAL_API_BASE = 'http://127.0.0.1:8000/api';
+  const requestedBase = new URLSearchParams(location.search).get('apiBase');
+  const API_BASE = requestedBase
+    ? requestedBase.replace(/\/+$/, '') + (/\/api$/.test(requestedBase.replace(/\/+$/, '')) ? '' : '/api')
+    : (location.protocol === 'file:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')
+      ? LOCAL_API_BASE
+      : REMOTE_API_BASE;
   let activeVoyageId = null;
   let activePlanId = null;
   let saveTimer = null;
@@ -21,12 +28,14 @@
   let localDirty = false;
   let saveInFlight = false;
 
+  const IS_LOCAL_API = /^http:\/\/(127\.0\.0\.1|localhost):8000/.test(API_BASE);
+
   const apiRequest = async (path, options = {}) => {
     const response = await fetch(`${API_BASE}${path}`, {
       ...options,
       headers: {
         Accept: 'application/json',
-        'ngrok-skip-browser-warning': 'true',
+        ...(IS_LOCAL_API ? {} : { 'ngrok-skip-browser-warning': 'true' }),
         ...(options.body ? { 'Content-Type': 'application/json' } : {}),
         ...(options.headers || {})
       }
@@ -184,6 +193,15 @@
     rows.forEach((row) => byNumber.set(normalizeNo(row.number), row));
     databaseRows = Array.from(byNumber.values()).map((row, index) => ({ ...row, index: Number(row.index || row.id || index) }));
     apiContainersByNumber = new Map(databaseRows.map(c => [normalizeNo(c.number), c]));
+
+    // Posisi bisa lebih cepat sampai daripada master kontainer saat load paralel.
+    // Petakan ulang dengan data master terbaru agar nomor/tonase tidak kosong.
+    if (records.length) {
+      records = records.map(mapPosition);
+      lastPlanSignature = null;
+      if (typeof render === 'function') render(false);
+      if (typeof updateSummary === 'function') updateSummary();
+    }
     if (typeof renderAvailableContainerCards === 'function') renderAvailableContainerCards();
     if (typeof filterDatabase === 'function') filterDatabase();
     const status = document.getElementById('dbStatus');
@@ -593,20 +611,23 @@
 
   async function initializeApiBridge() {
     ensureApiToolbar();
-    // Setiap sumber data dimuat mandiri. Kegagalan salah satu endpoint tidak
-    // boleh menghalangi layout membaca posisi yang sudah ada di database.
-    const loaders = [
-      ['kontainer', loadContainerPool],
-      ['voyage', loadVoyages],
-      ['plan dan posisi', loadPlansForVoyage]
-    ];
-    for (const [label, loader] of loaders) {
+    // Kontainer tidak bergantung pada voyage/plan, jadi diambil bersamaan.
+    // Rantai voyage -> plan -> posisi tetap berurutan karena bergantung pada ID.
+    const runLoader = async (label, loader) => {
       try {
-        await loader();
+        return await loader();
       } catch (err) {
         setApiStatus(`Gagal memuat ${label}: ${err.message}`, true);
+        return null;
       }
-    }
+    };
+    await Promise.all([
+      runLoader('kontainer', loadContainerPool),
+      runLoader('voyage dan plan', async () => {
+        await loadVoyages();
+        await loadPlansForVoyage();
+      })
+    ]);
   }
 
   // Initialize immediately so the legacy window-load handlers use the API loader.
