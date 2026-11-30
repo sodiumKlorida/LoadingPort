@@ -71,6 +71,112 @@
     html:not(.print-landscape) #printPages .bay-panel > div:nth-child(2) > div { grid-template-columns: minmax(0, 1fr) 18mm !important; }
     html:not(.print-landscape) #printPages .bay-panel aside { width: 18mm !important; min-width: 18mm !important; }
     html:not(.print-landscape) #printPages .bay-panel .font-mono { font-size: 5.5pt !important; }
+
+    /* Grid cell seragam untuk semua bay, termasuk Bay 13 dan AFTER HATCH.
+       Empat baris memakai tinggi yang sama sehingga posisi y tiap cell
+       identik di portrait maupun landscape. */
+    #printPages .bay-panel.print-uniform > div:nth-child(2) {
+        display: block !important;
+        border: 0 !important;
+        height: 100% !important;
+        min-height: 0 !important;
+        max-height: 100% !important;
+        overflow: hidden !important;
+        padding: 1mm !important;
+    }
+    #printPages .print-uniform-body {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) 18mm !important;
+        grid-template-rows: minmax(0, 1fr) !important;
+        gap: 1mm !important;
+        height: 100% !important;
+        min-height: 0 !important;
+    }
+    html.print-landscape #printPages .print-uniform-body {
+        grid-template-columns: minmax(0, 1fr) 24mm !important;
+    }
+    #printPages .print-uniform-slots {
+        display: grid !important;
+        grid-template-rows: repeat(2, 27mm) 2.5mm repeat(2, 27mm) !important;
+        gap: 1mm !important;
+        align-content: start !important;
+        height: auto !important;
+        min-height: 0 !important;
+    }
+    html.print-landscape #printPages .print-uniform-slots {
+        grid-template-rows: repeat(2, 16mm) 2.5mm repeat(2, 16mm) !important;
+    }
+    #printPages .print-uniform-vmov {
+        display: grid !important;
+        grid-template-rows: repeat(2, 57mm) !important;
+        gap: 1mm !important;
+        align-content: start !important;
+        height: auto !important;
+        min-height: 0 !important;
+    }
+    html.print-landscape #printPages .print-uniform-vmov {
+        grid-template-rows: repeat(2, 35mm) !important;
+    }
+    #printPages .print-uniform-row {
+        display: grid !important;
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        gap: 1mm !important;
+        height: 100% !important;
+        min-height: 0 !important;
+    }
+    #printPages .print-uniform-row > .slot-card {
+        height: 100% !important;
+        max-height: 100% !important;
+        min-height: 0 !important;
+    }
+    #printPages .print-uniform-row .slot-card > div:first-child {
+        flex: 0 0 auto !important;
+        padding: 0 !important;
+        line-height: 1 !important;
+    }
+    #printPages .print-uniform-row .slot-card > div:nth-child(2) {
+        min-height: 0 !important;
+        padding: 0.5mm !important;
+    }
+    #printPages .print-uniform-empty { visibility: hidden !important; }
+    #printPages .print-uniform-cover {
+        height: 2.5mm !important;
+        min-height: 2.5mm !important;
+        max-height: 2.5mm !important;
+        position: relative !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+    }
+    #printPages .print-uniform-cover::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 50%;
+        height: 0.5mm;
+        background: #0f172a;
+    }
+    #printPages .print-uniform-cover span {
+        position: relative;
+        padding: 0 1mm;
+        border: 1px solid #cbd5e1;
+        border-radius: 999px;
+        background: #fff;
+        font-size: 5.5pt;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        line-height: 1;
+    }
+    #printPages .print-uniform-vmov > aside {
+        width: 100% !important;
+        min-width: 0 !important;
+        height: 100% !important;
+        max-height: 100% !important;
+        min-height: 0 !important;
+        overflow: hidden !important;
+    }
+    #printPages .print-uniform-vmov > aside > div { min-height: 0 !important; }
 }
 
 
