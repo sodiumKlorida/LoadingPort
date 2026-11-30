@@ -69,8 +69,9 @@ docker inspect laravel_app --format '{{json .Mounts}}'
 ## Cetak
 
 - Preview memakai konten Bay apa adanya. Bay 13 dan AFTER HATCH tidak diberi pemisah COVER atau baris tambahan.
+- Ukuran cell cetak seragam untuk semua Bay: `24mm` (Portrait) dan `12mm` (Landscape). Bay 13/AFTER HATCH tidak lagi gepeng meski hanya punya satu baris.
 - Cell cetak hanya menampilkan nomor cell, tonase, dan nomor kontainer.
 - Empat Bay per halaman A4, dua halaman untuk delapan Bay. Orientasi Portrait/Landscape bisa dipilih dari sidebar; `@page` dan margin 8mm dikunci oleh aplikasi.
 - Aktifkan Background graphics dan matikan Header and Footer pada dialog cetak browser.
 
-Folder `css/` sudah dihapus; seluruh gaya PPC berada di `index.html` bersama Tailwind CDN.
+Tidak ada file CSS. Seluruh tampilan memakai utility Tailwind CDN; `index.html` hanya menyimpan aturan `@page` dan warna cetak yang tidak bisa ditulis sebagai utility.

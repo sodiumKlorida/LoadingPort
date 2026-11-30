@@ -8,6 +8,46 @@
     return index >= 0 ? index : (typeof BAY_IDS !== 'undefined' ? BAY_IDS.length : 99);
   };
 
+  // Semua panel memakai utility cetak yang sama. Tinggi cell dikunci supaya
+  // Bay 13 / AFTER HATCH tidak gepeng hanya karena jumlah barisnya lebih sedikit.
+  function applyPrintUtilities(clone, landscape) {
+    const head = clone.firstElementChild;
+    head?.classList.add(
+      'print:h-[9mm]',
+      'print:min-h-[9mm]',
+      'print:max-h-[9mm]',
+      'print:flex-none',
+      'print:flex-nowrap',
+      'print:overflow-hidden',
+      'print:text-[7pt]'
+    );
+    head?.querySelectorAll('*').forEach((node) => {
+      node.classList.add('print:whitespace-nowrap', 'print:shrink-0', 'print:leading-none');
+    });
+
+    clone.querySelectorAll('.font-mono').forEach((node) => {
+      node.classList.add(
+        'print:text-[5.5pt]',
+        'print:tracking-[-0.02em]',
+        'print:leading-[1.05]',
+        'print:whitespace-nowrap',
+        'print:break-normal'
+      );
+    });
+
+    clone.querySelectorAll('.slot-card').forEach((card) => {
+      card.classList.add(
+        landscape ? 'print:!h-[12mm]' : 'print:!h-[24mm]',
+        'print:!min-h-0',
+        'print:!overflow-hidden'
+      );
+      card.children[1]?.classList.add('print:!min-h-0');
+    });
+
+    const content = clone.lastElementChild;
+    content?.classList.add('print:text-[5.5pt]', 'print:overflow-visible');
+  }
+
   function buildPrintPages() {
     const landscape = window.printOrientation === 'landscape';
     const source = document.getElementById('bays');
@@ -44,14 +84,18 @@
 
     pages.forEach((pageItems, pageIndex) => {
       const page = document.createElement('section');
-      page.className = 'print-page hidden print:flex print:w-full print:box-border print:flex-col print:gap-[1mm] print:px-[1mm] print:py-[1mm]';
+      page.className = 'print-page hidden print:flex print:w-full print:box-border print:flex-col print:gap-[1mm] print:px-[1mm] print:py-[1mm] print:break-after-auto print:break-inside-avoid';
+      if (pageIndex > 0) page.classList.add('print:break-before-page');
 
       // Header diulang di setiap halaman agar PDF dua halaman tetap jelas.
       const header = document.getElementById('printHeader');
       if (header) {
         const headerClone = header.cloneNode(true);
         headerClone.removeAttribute('id');
-        headerClone.className = 'print:flex print:h-[9mm] print:min-h-[9mm] print:max-h-[9mm] print:shrink-0 print:items-center print:justify-between print:gap-[0.5mm] print:border-b-2 print:border-slate-900 print:px-[2mm] print:pb-[0.5mm]';
+        headerClone.className = 'print:flex print:h-[9mm] print:min-h-[9mm] print:max-h-[9mm] print:shrink-0 print:flex-nowrap print:items-center print:justify-between print:gap-[0.5mm] print:overflow-hidden print:border-b-2 print:border-slate-900 print:px-[2mm] print:pb-[0.5mm] print:text-[7pt]';
+        headerClone.querySelectorAll('*').forEach((node) => {
+          node.classList.add('print:whitespace-nowrap', 'print:shrink-0', 'print:leading-none');
+        });
         page.appendChild(headerClone);
       }
 
@@ -107,6 +151,7 @@
           'print:rounded',
           'print:shadow-none'
         );
+        applyPrintUtilities(clone, landscape);
         activeGrid.appendChild(clone);
       });
 

@@ -22,15 +22,25 @@ function updateDockSidebarToggle() {
 function setSidebarCollapsed(collapsed) {
   const app = $("appRoot");
   if (!app) return;
-  if (isDesktopLayout()) app.classList.toggle("sidebar-collapsed", collapsed);
-  else if (collapsed) closeMobileSidebar();
+  const sidebar = $("appSidebar");
+  const workspace = $("mainWorkspace");
+  if (isDesktopLayout()) {
+    app.classList.toggle("sidebar-collapsed", collapsed);
+    sidebar?.classList.toggle("hidden", collapsed);
+    workspace?.classList.toggle("w-full", collapsed);
+  } else if (collapsed) closeMobileSidebar();
   else openMobileSidebar();
   updateDockSidebarToggle();
 }
 
 $("sidebarDockToggle")?.addEventListener("click", () => setSidebarCollapsed(!isSidebarCollapsed()));
 window.addEventListener("resize", () => {
-  if (!isDesktopLayout()) $("appRoot")?.classList.remove("sidebar-collapsed");
+  if (!isDesktopLayout()) {
+    const app = $("appRoot");
+    app?.classList.remove("sidebar-collapsed");
+    $("appSidebar")?.classList.remove("hidden");
+    $("mainWorkspace")?.classList.remove("w-full");
+  }
   updateDockSidebarToggle();
 });
 updateDockSidebarToggle();

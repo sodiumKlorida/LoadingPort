@@ -222,14 +222,14 @@ function renderBayCard(b) {
 
   if (b === 'AH') {
     contentHTML = `
-      <div class="grid flex-1 grid-cols-[minmax(0,1fr)_108px] md:grid-cols-[minmax(0,1fr)_196px] gap-3 p-3 print:grid-cols-[minmax(0,1fr)_102px] print:gap-1.5 print:p-2">
+      <div class="grid flex-1 grid-cols-[minmax(0,1fr)_108px] md:grid-cols-[minmax(0,1fr)_196px] gap-3 p-3 print:grid-cols-[minmax(0,1fr)_18mm] print:gap-1.5 print:p-2">
         <div class="flex flex-col justify-center rounded-2xl border border-slate-200 bg-slate-50/60 p-3 print:rounded-lg print:border-slate-400 print:bg-white print:p-1.5">
           <div class="mx-auto grid w-full max-w-[340px] grid-cols-2 gap-3 print:max-w-none print:gap-2">
             ${[4, 3].map((s) => slotCardHTML('AH', s, true)).join('')}
           </div>
         </div>
 
-        <aside class="flex flex-col justify-center h-[12rem] md:h-full md:min-h-[136px] lg:h-[12rem]">
+        <aside class="flex flex-col justify-center h-[12rem] md:h-full md:min-h-[136px] lg:h-[12rem] print:!h-auto print:!min-h-0 print:max-h-none print:w-full print:min-w-0">
           ${vmovCardHTML('AFTER HATCH', [{ label: 'Tier 82', weight: total }], total)}
         </aside>
       </div>
@@ -238,14 +238,14 @@ function renderBayCard(b) {
     const v82 = getBaySlotsWeight(13, [5, 6, 7, 8]);
 
     contentHTML = `
-      <div class="grid flex-1 border grid-cols-[minmax(0,1fr)_172px] md:grid-cols-[minmax(0,1fr)_196px] gap-3 p-3 print:grid-cols-[minmax(0,1fr)_102px] print:gap-1.5 print:p-2">
+      <div class="grid flex-1 border grid-cols-[minmax(0,1fr)_172px] md:grid-cols-[minmax(0,1fr)_196px] gap-3 p-3 print:grid-cols-[minmax(0,1fr)_18mm] print:gap-1.5 print:p-2">
         <div class="flex flex-col justify-center rounded-2xl border border-slate-200 bg-slate-50/60 p-2.5 print:rounded-lg print:border-slate-400 print:bg-white print:p-1.5">
           <div class="grid grid-cols-4 gap-2 print:gap-1">
             ${[5, 6, 7, 8].map((s) => slotCardHTML(13, s, false)).join('')}
           </div>
         </div>
 
-        <aside class="flex flex-col justify-center h-[12rem] md:h-full md:min-h-[136px] lg:h-[12rem]">
+        <aside class="flex flex-col justify-center h-[12rem] md:h-full md:min-h-[136px] lg:h-[12rem] print:!h-auto print:!min-h-0 print:max-h-none print:w-full print:min-w-0">
           ${vmovCardHTML('BAY 13 ON DECK', [{ label: 'Tier 82', weight: v82 }], v82)}
         </aside>
       </div>
@@ -259,7 +259,7 @@ function renderBayCard(b) {
     contentHTML = `
       <div class="flex flex-1 flex-col gap-3 md:gap-1.5 lg:gap-3 p-2.5 md:p-2 lg:p-2.5 print:space-y-1.5 print:p-2">
         <!-- ON DECK ZONE -->
-        <div class="grid flex-1 grid-cols-[minmax(0,1fr)_172px] md:grid-cols-[minmax(0,1fr)_160px] lg:grid-cols-[minmax(0,1fr)_196px] gap-2 md:gap-1.5 lg:gap-2.5 print:grid-cols-[minmax(0,1fr)_102px] print:gap-1.5">
+        <div class="grid flex-1 grid-cols-[minmax(0,1fr)_172px] md:grid-cols-[minmax(0,1fr)_160px] lg:grid-cols-[minmax(0,1fr)_196px] gap-2 md:gap-1.5 lg:gap-2.5 print:grid-cols-[minmax(0,1fr)_18mm] print:gap-1.5">
           <section class="flex flex-col p-1.5 md:p-2 print:rounded-lg print:border-slate-400 print:bg-white print:p-1.5">
             <div class="grid flex-1 grid-rows-2 gap-2 print:gap-1">
               <!-- Tier 84 (2 center slots) -->
@@ -276,7 +276,7 @@ function renderBayCard(b) {
             </div>
           </section>
 
-          <aside class="flex flex-col justify-center h-[12rem] md:h-full md:min-h-[136px] lg:h-[12rem]">
+          <aside class="flex flex-col justify-center h-[12rem] md:h-full md:min-h-[136px] lg:h-[12rem] print:!h-auto print:!min-h-0 print:max-h-none print:w-full print:min-w-0">
             ${vmovCardHTML(
       `BAY ${String(b).padStart(2, '0')} ON DECK`,
       [
@@ -297,7 +297,7 @@ function renderBayCard(b) {
         </div>
 
         <!-- IN HOLE ZONE -->
-        <div class="grid flex-1 grid-cols-[minmax(0,1fr)_172px] md:grid-cols-[minmax(0,1fr)_160px] lg:grid-cols-[minmax(0,1fr)_196px] gap-2 md:gap-1.5 lg:gap-2.5 print:grid-cols-[minmax(0,1fr)_102px] print:gap-1.5">
+        <div class="grid flex-1 grid-cols-[minmax(0,1fr)_172px] md:grid-cols-[minmax(0,1fr)_160px] lg:grid-cols-[minmax(0,1fr)_196px] gap-2 md:gap-1.5 lg:gap-2.5 print:grid-cols-[minmax(0,1fr)_18mm] print:gap-1.5">
           <section class="flex flex-col p-1.5 md:p-2 print:rounded-lg print:border-slate-400 print:bg-white print:p-1.5">
             <div class="grid flex-1 grid-rows-2 gap-2 print:gap-1">
               <!-- Tier 04 -->
@@ -311,7 +311,7 @@ function renderBayCard(b) {
             </div>
           </section>
 
-          <aside class="flex flex-col justify-center h-[12rem] md:h-full md:min-h-[136px] lg:h-[12rem]">
+          <aside class="flex flex-col justify-center h-[12rem] md:h-full md:min-h-[136px] lg:h-[12rem] print:!h-auto print:!min-h-0 print:max-h-none print:w-full print:min-w-0">
             ${vmovCardHTML(
       `BAY ${String(b).padStart(2, '0')} IN HOLE`,
       [
@@ -333,7 +333,7 @@ function renderBayCard(b) {
       <div class="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-slate-900 px-3.5 md:px-4 py-2 md:py-2.5 text-white print:bg-slate-100 print:px-2.5 print:py-1.5 print:text-slate-900">
         <div class="flex items-center gap-2 md:gap-2.5 print:gap-1.5">
           <h2 class="whitespace-nowrap text-sm md:text-base font-extrabold tracking-wide print:text-xs">${title}</h2>
-          <div class="flex items-center gap-1.5 text-[11px] print:gap-1 print:text-[8.5px]">
+          <div class="flex items-center gap-1.5 text-[11px] print:gap-1 print:text-[7pt]">
             <span class="whitespace-nowrap rounded-lg bg-sky-500/20 px-2 py-0.5 font-bold text-sky-300 print:rounded print:border print:border-slate-400 print:bg-transparent print:px-1.5 print:py-0 print:text-slate-800">
               20FT: ${count20}
             </span>
@@ -346,7 +346,7 @@ function renderBayCard(b) {
           </div>
         </div>
 
-        <div class="flex items-center gap-2 text-xs font-bold print:gap-1.5 print:text-[8.5px]">
+        <div class="flex items-center gap-2 text-xs font-bold print:gap-1.5 print:text-[7pt]">
           <span class="whitespace-nowrap text-slate-300 print:text-slate-700">${occupiedSlots} / ${slotsForBay(b).length} Slot</span>
           <span class="whitespace-nowrap rounded-xl bg-sky-600 px-2.5 md:px-3 py-1 text-white print:rounded print:border print:border-slate-800 print:bg-white print:px-1.5 print:py-0.5 print:text-slate-900">
             V.MOV ${formatTon(total)} TON
