@@ -155,7 +155,7 @@ function slotCardHTML(b, s, isDashed = false) {
         : `<span class="select-none text-transparent">&nbsp;</span>`
     }
       </div>
-        ${isBlocked ? `<svg class="pointer-events-none absolute inset-0 z-50 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        ${isBlocked ? `<svg class="pointer-events-none absolute inset-0 z-50 h-full w-full print:hidden" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           <path d="M 0 0 L 100 100 M 100 0 L 0 100" fill="none" stroke="black" stroke-width="8" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
         </svg>` : ''}
     </div>

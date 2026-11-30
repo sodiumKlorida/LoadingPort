@@ -68,4 +68,9 @@ docker inspect laravel_app --format '{{json .Mounts}}'
 
 ## Cetak
 
-Gunakan A4 Portrait, skala 100% / Fit to printable area, margin Default/Minimum, aktifkan Background graphics, dan matikan Header and Footer pada dialog cetak browser.
+- Preview memakai konten Bay apa adanya. Bay 13 dan AFTER HATCH tidak diberi pemisah COVER atau baris tambahan.
+- Cell cetak hanya menampilkan nomor cell, tonase, dan nomor kontainer.
+- Empat Bay per halaman A4, dua halaman untuk delapan Bay. Orientasi Portrait/Landscape bisa dipilih dari sidebar; `@page` dan margin 8mm dikunci oleh aplikasi.
+- Aktifkan Background graphics dan matikan Header and Footer pada dialog cetak browser.
+
+Folder `css/` sudah dihapus; seluruh gaya PPC berada di `index.html` bersama Tailwind CDN.
