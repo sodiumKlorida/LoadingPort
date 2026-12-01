@@ -163,15 +163,27 @@ function slotCardHTML(b, s, isDashed = false) {
 }
 
 function vmovCardHTML(title, rows, ttlWeight) {
+  const ttlLabel = `${formatTon(ttlWeight)} TON`;
+  const ttlPrintTextSize = ttlLabel.length > 12
+    ? 'print:text-[4.5px]'
+    : ttlLabel.length > 10
+      ? 'print:text-[5px]'
+      : 'print:text-[6.5px]';
   const breakdownHTML = rows
-    .map(
-      (item) => `
-      <div class="flex items-center justify-between gap-2 border-b border-slate-100 py-1 text-xs last:border-b-0 print:py-0.5 print:text-[7.5px] print:leading-tight">
+    .map((item) => {
+      const weightLabel = `${formatTon(item.weight)} T`;
+      const weightPrintTextSize = weightLabel.length > 10
+        ? 'print:text-[4.5px]'
+        : weightLabel.length > 8
+          ? 'print:text-[5px]'
+          : 'print:text-[6px]';
+      return `
+      <div class="flex items-center justify-between gap-2 border-b border-slate-100 py-1 text-xs last:border-b-0 print:gap-1 print:py-0.5 print:text-[6px] print:leading-tight">
         <span class="whitespace-nowrap font-medium text-slate-500 print:text-slate-700">${item.label}</span>
-        <span class="whitespace-nowrap font-bold text-slate-800">${formatTon(item.weight)} T</span>
+        <span class="whitespace-nowrap font-bold text-slate-800 ${weightPrintTextSize}">${weightLabel}</span>
       </div>
-    `
-    )
+    `;
+    })
     .join('');
 
   return `
@@ -186,9 +198,9 @@ function vmovCardHTML(title, rows, ttlWeight) {
         </div>
       </div>
 
-      <div class="mt-2.5 md:mt-1 lg:mt-2.5 flex items-center justify-between gap-2 rounded-xl md:rounded-lg lg:rounded-xl bg-sky-600 px-2.5 md:px-2 lg:px-2.5 py-1.5 md:py-1 lg:py-1.5 text-white print:mt-1 print:rounded print:border print:border-slate-800 print:bg-slate-100 print:px-1.5 print:py-0.5 print:text-slate-900">
-        <span class="whitespace-nowrap text-[10px] font-bold tracking-wider uppercase print:text-[6.5px] print:tracking-normal">TTL</span>
-        <span class="whitespace-nowrap text-xs font-extrabold sm:text-sm print:text-[8px]">${formatTon(ttlWeight)} TON</span>
+      <div class="mt-2.5 md:mt-1 lg:mt-2.5 flex items-center justify-between gap-2 rounded-xl md:rounded-lg lg:rounded-xl bg-sky-600 px-2.5 md:px-2 lg:px-2.5 py-1.5 md:py-1 lg:py-1.5 text-white print:mt-1 print:gap-0.5 print:rounded print:border print:border-slate-800 print:bg-slate-100 print:px-1 print:py-0.5 print:text-slate-900">
+        <span class="whitespace-nowrap text-[10px] font-bold tracking-wider uppercase print:text-[6px] print:tracking-normal">TTL</span>
+        <span class="whitespace-nowrap text-xs font-extrabold sm:text-sm ${ttlPrintTextSize} print:leading-none">${ttlLabel}</span>
       </div>
     </div>
   `;
