@@ -53,7 +53,6 @@
   }
 
   function buildPrintPages() {
-    const landscape = window.printOrientation === 'landscape';
     const source = document.getElementById('bays');
     if (!source) return;
 
@@ -61,9 +60,7 @@
     const isTierLayout = Boolean(document.getElementById('tier1-content'));
     const tierIndexes = isTierLayout ? [1, 2, 3, 4, 5] : [null];
     const pageTiers = isTierLayout
-      ? landscape
-        ? [[1], [2], [3], [4], [5]]
-        : [[1, 2], [3, 4], [5]]
+      ? [[1, 2], [3, 4], [5]]
       : [[null]];
 
     // Petakan nomor Bay ke Cargo Hold sesuai data yang dipakai tampilan web.
@@ -146,9 +143,7 @@
           pageGrid.appendChild(tierColumn);
         });
       } else {
-        const panelHeightClasses = landscape
-          ? ['print:h-[40mm]', 'print:min-h-[40mm]', 'print:max-h-[40mm]']
-          : ['print:h-[30mm]', 'print:min-h-[30mm]', 'print:max-h-[30mm]'];
+        const panelHeightClasses = ['print:h-[30mm]', 'print:min-h-[30mm]', 'print:max-h-[30mm]'];
         CARGO_HOLD_GROUPS.forEach((hold) => {
           const holdItems = pageItems.filter((item) => item.hold.id === hold.id);
           if (holdItems.length) {

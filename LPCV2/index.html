@@ -30,15 +30,13 @@
             }
         }
     </style>
-    <!-- Orientasi cetak diubah oleh tombol Portrait/Landscape (ui-state.js). -->
-    <style id="printOrientationStyle"></style>
 </head>
 
 <body
     class="min-h-dvh overflow-x-hidden bg-slate-100 font-sans text-slate-900 antialiased selection:bg-sky-200 selection:text-sky-900 md:h-dvh md:overflow-hidden lg:h-dvh lg:overflow-hidden print:h-auto print:min-h-0 print:overflow-visible print:bg-white">
     <!-- Tailwind print utility safelist: dipakai oleh print-layout.js saat membuat halaman cetak. -->
     <div
-        class="hidden print:block print:flex print:hidden print:w-full print:m-0 print:p-0 print:h-[285mm] print:max-h-[285mm] print:flex-col print:gap-[3mm] print:overflow-hidden print:break-after-page print:px-[2mm] print:py-[2mm] print:h-[13mm] print:min-h-[13mm] print:shrink-0 print:items-center print:justify-between print:border-b-2 print:border-slate-900 print:pb-[1mm] print:min-h-0 print:flex-1 print:rounded-lg print:shadow-none print:h-auto print:max-h-none print:min-w-0 print:break-inside-avoid print:border-slate-800 print:overflow-visible print:bg-white print:box-border print:h-[277mm] print:max-h-[277mm] print:gap-[2mm] print:px-[1mm] print:py-[1mm] print:h-[10mm] print:min-h-[10mm] print:max-h-[10mm] print:h-[126mm] print:min-h-[126mm] print:flex-none print:gap-[2mm] print:grid print:grid-cols-2 print:rounded print:border print:p-[1.5mm] print:px-[1mm] print:pb-[0.5mm] print:text-[8pt] print:font-extrabold print:tracking-widest print:shrink print:whitespace-normal print:break-all print:text-[6px] print:text-[7px] print:text-[8px] print:leading-[1.1] print:border-slate-400 print:h-[30mm] print:min-h-[30mm] print:max-h-[30mm] print:h-[40mm] print:min-h-[40mm] print:max-h-[40mm] print:border-slate-300 print:py-[0.5mm] print:text-[5pt] print:tracking-wide print:flex print:min-w-0 print:flex-col print:gap-[1mm] print:shrink-0 print:box-border print:grid-cols-[minmax(0,1fr)_60px] print:grid-cols-4 print:h-[60mm] print:min-h-[60mm] print:max-h-[60mm] print:h-[8mm] print:min-h-[8mm] print:max-h-[8mm] print:text-[5px] print:text-[10px] print:min-h-[34px] print:px-0.5 print:py-0 print:gap-0.5 print:p-0.5 print:p-1 print:pb-0.5 print:content-start print:leading-none print:text-[6pt] print:grid-cols-[minmax(0,1fr)_60px] print:grid-cols-4 print:h-[78mm] print:min-h-[78mm] print:max-h-[78mm] print:text-[44px] relative absolute inset-0 z-50 z-10">
+        class="hidden print:block print:flex print:hidden print:w-full print:m-0 print:p-0 print:h-[285mm] print:max-h-[285mm] print:flex-col print:gap-[3mm] print:overflow-hidden print:break-after-page print:px-[2mm] print:py-[2mm] print:h-[13mm] print:min-h-[13mm] print:shrink-0 print:items-center print:justify-between print:border-b-2 print:border-slate-900 print:pb-[1mm] print:min-h-0 print:flex-1 print:rounded-lg print:shadow-none print:h-auto print:max-h-none print:min-w-0 print:break-inside-avoid print:border-slate-800 print:overflow-visible print:bg-white print:box-border print:h-[277mm] print:max-h-[277mm] print:gap-[2mm] print:px-[1mm] print:py-[1mm] print:h-[10mm] print:min-h-[10mm] print:max-h-[10mm] print:h-[126mm] print:min-h-[126mm] print:flex-none print:gap-[2mm] print:grid print:grid-cols-2 print:rounded print:border print:p-[1.5mm] print:px-[1mm] print:pb-[0.5mm] print:text-[8pt] print:font-extrabold print:tracking-widest print:shrink print:whitespace-normal print:break-all print:text-[6px] print:text-[7px] print:text-[8px] print:leading-[1.1] print:border-slate-400 print:h-[30mm] print:min-h-[30mm] print:max-h-[30mm] print:h-[40mm] print:min-h-[40mm] print:max-h-[40mm] print:border-slate-300 print:py-[0.5mm] print:text-[5pt] print:tracking-wide print:flex print:min-w-0 print:flex-col print:gap-[1mm] print:shrink-0 print:box-border print:grid-cols-[minmax(0,1fr)_60px] print:grid-cols-4 print:h-[60mm] print:min-h-[60mm] print:max-h-[60mm] print:h-[8mm] print:min-h-[8mm] print:max-h-[8mm] print:text-[5px] print:text-[10px] print:min-h-[34px] print:px-0.5 print:py-0 print:gap-0.5 print:p-0.5 print:p-1 print:pb-0.5 print:content-start print:leading-none print:text-[6pt] print:grid-cols-[minmax(0,1fr)_60px] print:grid-cols-4 print:h-[78mm] print:min-h-[78mm] print:max-h-[78mm] relative absolute inset-0 z-50 z-10">
     </div>
     <!-- Tailwind safelist untuk skeleton loading yang dibuat dari JS. -->
     <div
@@ -239,18 +237,7 @@
 
                 <!-- Primary & Secondary Actions -->
                 <div class="mt-auto space-y-2 pt-1">
-                    <div>
-                        <p class="mb-1 text-[11px] font-semibold tracking-wider text-slate-400 uppercase">Orientasi
-                            Cetak</p>
-                        <div class="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
-                            <button type="button" id="printPortraitBtn"
-                                class="rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-slate-900 shadow-sm transition"
-                                aria-pressed="true">Portrait</button>
-                            <button type="button" id="printLandscapeBtn"
-                                class="rounded-lg px-3 py-1.5 text-xs font-bold text-slate-500 transition hover:text-slate-900"
-                                aria-pressed="false">Landscape</button>
-                        </div>
-                    </div>
+                    <p class="text-[11px] font-semibold tracking-wider text-slate-400 uppercase">Cetak A4 · Portrait</p>
                     <button type="button" id="printPdfBtn"
                         class="flex h-11 w-full items-center justify-center gap-2 rounded-2xl bg-sky-600 px-4 text-sm font-bold text-white shadow-md transition hover:bg-sky-700">
                         <span id="printPdfBtnLabel">Cetak / Simpan PDF (Portrait)</span>
@@ -592,16 +579,16 @@
     <!-- Cache-buster: pastikan kode 21 FT tidak tertahan browser cache lama. -->
     <script defer src="script.js?v=lpcv2-tier-1"></script>
     <script defer src="js/config.js?v=unified-20261129"></script>
-    <script defer src="js/ui-state.js?v=unified-20261129"></script>
+    <script defer src="js/ui-state.js?v=lpcv2-portrait-print-20261201"></script>
     <script defer src="js/stowage-rules.js?v=unified-20261129"></script>
     <script defer src="js/drag-state.js?v=unified-20261129"></script>
     <script defer src="js/calculations-utils.js?v=unified-20261129"></script>
-    <script defer src="js/render.js?v=lpcv2-tier-overlay-isolation-20261201"></script>
+    <script defer src="js/render.js?v=lpcv2-40ft-x-fill-cell-20261201"></script>
     <script defer src="js/database.js?v=unified-20261129"></script>
     <script defer src="js/modal.js?v=unified-20261129"></script>
     <script defer src="js/app.js?v=unified-20261129"></script>
     <script defer src="js/api-bridge.js?v=unified-20261129"></script>
-    <script defer src="js/print-layout.js?v=lpcv2-print-pair-20261201"></script>
+    <script defer src="js/print-layout.js?v=lpcv2-portrait-print-20261201"></script>
 </body>
 
 </html>

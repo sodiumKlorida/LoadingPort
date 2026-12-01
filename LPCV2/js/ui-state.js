@@ -45,58 +45,7 @@ function printStowage() {
     window.setTimeout(() => window.print(), 80);
 }
 
-// =========================================================================
-// ORIENTASI CETAK: Portrait / Landscape
-// =========================================================================
-function setPrintOrientation(mode, options = {}) {
-    const orientation = mode === 'landscape' ? 'landscape' : 'portrait';
-    window.printOrientation = orientation;
-    document.documentElement.classList.toggle('print-landscape', orientation === 'landscape');
-
-    // @page tidak bisa memakai selector class, jadi aturannya ditulis ulang di style khusus.
-    const style = document.getElementById('printOrientationStyle');
-    if (style) style.textContent = `@page { size: A4 ${orientation}; margin: 8mm; }`;
-
-    const portraitBtn = $('printPortraitBtn');
-    const landscapeBtn = $('printLandscapeBtn');
-    [portraitBtn, landscapeBtn].forEach((btn) => {
-        if (!btn) return;
-        const active = btn === (orientation === 'landscape' ? landscapeBtn : portraitBtn);
-        btn.classList.toggle('bg-white', active);
-        btn.classList.toggle('text-slate-900', active);
-        btn.classList.toggle('shadow-sm', active);
-        btn.classList.toggle('text-slate-500', !active);
-        btn.setAttribute('aria-pressed', String(active));
-    });
-
-    const label = orientation === 'landscape' ? 'Landscape' : 'Portrait';
-    if ($('printPdfBtnLabel')) $('printPdfBtnLabel').textContent = `Cetak / Simpan PDF (${label})`;
-    $('mobilePrintBtn')?.setAttribute('title', `Cetak / Simpan PDF (${label})`);
-
-    try {
-        localStorage.setItem('stowagePrintOrientation', orientation);
-    } catch (_) {
-        // Penyimpanan bisa diblokir; orientasi tetap berlaku selama sesi ini.
-    }
-
-    if (!options.silent && document.getElementById('printPages') &&
-        typeof window.buildStowagePrintPreview === 'function') {
-        window.buildStowagePrintPreview();
-    }
-    return orientation;
-}
-window.setPrintOrientation = setPrintOrientation;
-
-$('printPortraitBtn')?.addEventListener('click', () => setPrintOrientation('portrait'));
-$('printLandscapeBtn')?.addEventListener('click', () => setPrintOrientation('landscape'));
-
-let savedPrintOrientation = 'portrait';
-try {
-    savedPrintOrientation = localStorage.getItem('stowagePrintOrientation') || 'portrait';
-} catch (_) {
-    savedPrintOrientation = 'portrait';
-}
-setPrintOrientation(savedPrintOrientation, { silent: true });
+window.printOrientation = 'portrait';
 
 // =========================================================================
 // SKELETON LOADING (daftar kontainer + area Bay)
