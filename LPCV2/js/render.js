@@ -122,7 +122,7 @@ function slotCardHTML(b, s, isDashed = false) {
   return `
     <div id="cell-${esc(b)}-${s}" data-bay="${esc(b)}" data-slot="${s}"
       ${isDraggable ? `draggable="true" data-record-id="${esc(dragRecordId)}" title="Klik untuk edit, seret ke slot lain untuk pindah/tukar, atau seret ke bawah untuk membuang"` : ''}
-      class="slot-card group relative flex h-full min-h-[92px] md:min-h-[66px] lg:min-h-[98px] min-w-[120px] md:min-w-[100px] lg:min-w-[128px] flex-col justify-between overflow-hidden rounded-xl md:rounded-lg lg:rounded-xl border transition duration-150 print:min-h-[34px] print:min-w-0 print:rounded-md print:border-slate-800 print:shadow-none ${cursorClass} ${cardSurface} ${isDashed && hasRecord ? 'border-2 border-dashed' : ''} ${dimClass}">
+      class="slot-card group relative isolate flex h-full min-h-[92px] md:min-h-[66px] lg:min-h-[98px] min-w-[120px] md:min-w-[100px] lg:min-w-[128px] flex-col justify-between overflow-hidden rounded-xl md:rounded-lg lg:rounded-xl border transition duration-150 print:min-h-[34px] print:min-w-0 print:rounded-md print:border-slate-800 print:shadow-none ${cursorClass} ${cardSurface} ${isDashed && hasRecord ? 'border-2 border-dashed' : ''} ${dimClass}">
       ${isBlocked
       ? `<span class="absolute inset-0 z-50 flex items-center justify-center pointer-events-none" aria-hidden="true">
                   <span class="text-black text-[7rem] md:text-[10rem] lg:text-[11rem] font-black leading-none print:text-[36px] print:leading-none">×</span>
