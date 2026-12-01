@@ -110,7 +110,7 @@
     if (document.getElementById('apiConnectionToolbar')) return;
     const toolbar = document.createElement('section');
     toolbar.id = 'apiConnectionToolbar';
-    toolbar.className = 'api-connection-toolbar flex w-full flex-col gap-2 rounded-xl border border-slate-700 bg-slate-800 p-3 shadow-sm';
+    toolbar.className = 'api-connection-toolbar hidden flex w-full flex-col gap-2 rounded-xl border border-slate-700 bg-slate-800 p-3 shadow-sm';
     toolbar.innerHTML = `
       <div class="min-w-[170px] flex-1">
         <label for="apiShipSelect" class="mb-1 block text-[10px] font-bold uppercase tracking-wide text-slate-300">Kapal ${PAGE_CODE}</label>
@@ -695,6 +695,12 @@
 
   async function initializeApiBridge() {
     ensureApiToolbar();
+    const requestedBase = pageParams.get('apiBase');
+    document.querySelectorAll('[data-back-to-plans]').forEach((link) => {
+      const url = new URL(link.href, location.href);
+      if (requestedBase) url.searchParams.set('apiBase', requestedBase);
+      link.href = url.href;
+    });
     // Kontainer tidak bergantung pada voyage/plan, jadi diambil bersamaan.
     // Rantai voyage -> plan -> posisi tetap berurutan karena bergantung pada ID.
     const runLoader = async (label, loader) => {

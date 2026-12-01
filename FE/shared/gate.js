@@ -13,13 +13,8 @@
     : localApi
       ? 'http://127.0.0.1:8000/api'
       : 'https://wrench-regular-glitzy.ngrok-free.dev/api';
-  const requestedShipId = Number(params.get('shipId')) || null;
-  const requestedVoyageId = Number(params.get('voyageId')) || null;
   const $ = (id) => document.getElementById(id);
   const state = {
-    ships: [],
-    voyages: [],
-    voyageId: null,
     page: 1,
     lastPage: 1,
     total: 0,
@@ -86,8 +81,8 @@
 
   function appUrl(plan) {
     const url = new URL(appPaths[appCode], location.href);
-    url.searchParams.set('shipId', $('shipSelect').value);
-    url.searchParams.set('voyageId', String(state.voyageId));
+    if (plan.voyage?.ship_id) url.searchParams.set('shipId', String(plan.voyage.ship_id));
+    url.searchParams.set('voyageId', String(plan.voyage_id));
     url.searchParams.set('planId', String(plan.id));
     if (requestedApiBase) url.searchParams.set('apiBase', requestedApiBase);
     return url.href;
@@ -95,7 +90,7 @@
 
   function renderPlans() {
     if (!state.plans.length) {
-      showEmpty('Belum ada plan untuk voyage ini. Gunakan tombol Plan Baru untuk membuat riwayat pertama.');
+      showEmpty('Belum ada plan. Gunakan tombol Plan Baru untuk membuat plan pertama.');
       return;
     }
 
@@ -103,11 +98,11 @@
       <article class="flex flex-col gap-4 rounded-xl border border-slate-200 p-4 transition hover:border-sky-300 hover:shadow-sm sm:flex-row sm:items-center sm:justify-between">
         <div class="min-w-0">
           <div class="flex flex-wrap items-center gap-2">
-            <h3 class="truncate text-base font-extrabold">${escapeHtml(plan.plan_name)}</h3>
+            <h3 class="truncate text-base font-extrabold">${escapeHtml(plan.voyage?.voyage_no || plan.plan_name)}</h3>
             <span class="rounded-full px-2.5 py-1 text-[10px] font-bold ${statusClass(plan.status)}">${escapeHtml(plan.status)}</span>
             <span class="rounded-full bg-sky-50 px-2.5 py-1 text-[10px] font-bold text-sky-800">v${escapeHtml(plan.version_no)}</span>
           </div>
-          <p class="mt-1 text-sm text-slate-600">${escapeHtml($('voyageSelect').selectedOptions[0]?.textContent || '')}</p>
+          <p class="mt-1 text-sm text-slate-600">${escapeHtml(plan.voyage?.loading_port || '—')} → ${escapeHtml(plan.voyage?.destination_port || '—')} · ${escapeHtml(plan.voyage?.stowage_date || '—')}</p>
           <p class="mt-1 text-xs text-slate-500">Dibuat ${escapeHtml(formatDate(plan.created_at))} · Diperbarui ${escapeHtml(formatDate(plan.updated_at))}</p>
           <p class="mt-1 text-xs font-semibold text-slate-700">${Number(plan.positions_count || 0)} container · ${Number(plan.snapshots_count || 0)} riwayat simpan</p>
         </div>
@@ -133,22 +128,17 @@
   }
 
   async function loadPlans(page = 1) {
-    if (!state.voyageId) {
-      showEmpty('Pilih kapal dan voyage untuk melihat riwayat plan.');
-      return;
-    }
-
     state.page = page;
     const query = new URLSearchParams({
       application_code: appCode,
       page: String(page),
       search: $('planSearch').value.trim(),
-      created_from: $('dateFrom').value,
-      created_to: $('dateTo').value
+      stowage_date_from: $('dateFrom').value,
+      stowage_date_to: $('dateTo').value
     });
     setStatus('Memuat riwayat plan…');
     try {
-      const response = await apiRequest(`/voyages/${state.voyageId}/plans?${query}`);
+      const response = await apiRequest(`/plans?${query}`);
       const paginator = response.data || {};
       state.plans = Array.isArray(paginator.data) ? paginator.data : [];
       renderPlans();
@@ -161,91 +151,39 @@
     }
   }
 
-  async function loadVoyages(preferredVoyageId = null) {
-    const shipId = Number($('shipSelect').value) || null;
-    const select = $('voyageSelect');
-    select.replaceChildren();
-    state.voyages = [];
-    state.voyageId = null;
-    $('newPlanButton').disabled = true;
-    if (!shipId) {
-      select.add(new Option('Pilih kapal terlebih dahulu', ''));
-      select.disabled = true;
-      showEmpty('Pilih kapal untuk melanjutkan.');
-      return;
-    }
-
-    select.add(new Option('Memuat voyage…', ''));
-    select.disabled = true;
-    try {
-      const response = await apiRequest(`/voyages?ship_id=${encodeURIComponent(shipId)}`);
-      state.voyages = Array.isArray(response.data) ? response.data : [];
-      select.replaceChildren();
-      if (!state.voyages.length) {
-        select.add(new Option('Belum ada voyage untuk kapal ini', ''));
-        showEmpty('Kapal ini belum memiliki voyage.');
-        return;
-      }
-
-      state.voyages.forEach((voyage) => {
-        select.add(new Option(
-          `${voyage.voyage_no} · ${voyage.loading_port || '—'} → ${voyage.destination_port || '—'}`,
-          String(voyage.id)
-        ));
-      });
-      const preferred = state.voyages.find((voyage) => Number(voyage.id) === Number(preferredVoyageId));
-      state.voyageId = Number((preferred || state.voyages[0]).id);
-      select.value = String(state.voyageId);
-      select.disabled = false;
-      $('newPlanButton').disabled = false;
-      await loadPlans(1);
-    } catch (error) {
-      select.replaceChildren(new Option('Gagal memuat voyage', ''));
-      showEmpty('Daftar voyage gagal dimuat.');
-      setStatus(error.message, true);
-    }
-  }
-
-  async function loadShips() {
-    const select = $('shipSelect');
-    const response = await apiRequest('/ships');
-    state.ships = Array.isArray(response.data) ? response.data : [];
-    select.replaceChildren();
-    if (!state.ships.length) {
-      select.add(new Option('Belum ada kapal', ''));
-      select.disabled = true;
-      showEmpty('Belum ada kapal di database.');
-      return;
-    }
-    state.ships.forEach((ship) => {
-      select.add(new Option(`${ship.name}${ship.code ? ` · ${ship.code}` : ''}`, String(ship.id)));
-    });
-    const preferred = state.ships.find((ship) => Number(ship.id) === requestedShipId);
-    select.value = String((preferred || state.ships[0]).id);
-    await loadVoyages(requestedVoyageId);
-  }
-
   function openPlanDialog(plan = null) {
     state.editingPlan = plan;
     $('planDialogTitle').textContent = plan ? 'Edit Detail Plan' : 'Buat Plan Baru';
     $('planDialogDescription').textContent = plan
       ? 'Perbarui nama dan status plan ini.'
-      : 'Plan akan dibuat untuk voyage yang sedang dipilih.';
+      : 'Isi kode voyage, tanggal, dan rute pelabuhan untuk plan susunan kontainer.';
     $('planName').value = plan?.plan_name || '';
+    $('planNameField').classList.toggle('hidden', !plan);
+    $('planName').required = Boolean(plan);
+    $('newVoyageFields').classList.toggle('hidden', Boolean(plan));
+    ['voyageCode', 'voyageDate', 'loadingPort', 'destinationPort'].forEach((id) => {
+      $(id).required = !plan;
+    });
+    $('voyageCode').value = '';
+    $('voyageDate').value = '';
+    $('loadingPort').value = '';
+    $('destinationPort').value = '';
     $('planStatus').value = plan?.status || 'DRAFT';
     $('planStatusField').classList.toggle('hidden', !plan);
     $('planFormError').classList.add('hidden');
     $('planFormError').textContent = '';
     $('planDialog').showModal();
-    $('planName').focus();
+    $(plan ? 'planName' : 'voyageCode').focus();
   }
 
   function openPreview(plan) {
-    $('previewTitle').textContent = `${plan.plan_name} · v${plan.version_no}`;
+    const voyage = plan.voyage || {};
+    $('previewTitle').textContent = `${voyage.voyage_no || plan.plan_name} · v${plan.version_no}`;
     $('previewDetails').innerHTML = [
       ['Status', plan.status],
-      ['Kapal', $('shipSelect').selectedOptions[0]?.textContent || '—'],
-      ['Voyage', $('voyageSelect').selectedOptions[0]?.textContent || '—'],
+      ['Kapal', voyage.ship?.name || '—'],
+      ['Tanggal', voyage.stowage_date || '—'],
+      ['Rute', `${voyage.loading_port || '—'} → ${voyage.destination_port || '—'}`],
       ['Container', Number(plan.positions_count || 0)],
       ['Riwayat simpan', Number(plan.snapshots_count || 0)],
       ['Terakhir diperbarui', formatDate(plan.updated_at)]
@@ -260,22 +198,28 @@
 
   async function savePlan(event) {
     event.preventDefault();
-    const planName = $('planName').value.trim();
-    if (!planName) {
+    const isEditing = Boolean(state.editingPlan);
+    const url = isEditing
+      ? `/plans/${state.editingPlan.id}`
+      : '/plans';
+    const payload = isEditing
+      ? {
+          application_code: appCode,
+          plan_name: $('planName').value.trim(),
+          status: $('planStatus').value
+        }
+      : {
+          application_code: appCode,
+          voyage_no: $('voyageCode').value.trim(),
+          stowage_date: $('voyageDate').value,
+          loading_port: $('loadingPort').value.trim(),
+          destination_port: $('destinationPort').value.trim()
+        };
+    if (isEditing && !payload.plan_name) {
       $('planFormError').textContent = 'Nama plan wajib diisi.';
       $('planFormError').classList.remove('hidden');
       return;
     }
-
-    const isEditing = Boolean(state.editingPlan);
-    const url = isEditing
-      ? `/plans/${state.editingPlan.id}`
-      : `/voyages/${state.voyageId}/plans`;
-    const payload = {
-      application_code: appCode,
-      plan_name: planName
-    };
-    if (isEditing) payload.status = $('planStatus').value;
     $('savePlanButton').disabled = true;
     $('planFormError').classList.add('hidden');
     try {
@@ -304,12 +248,6 @@
   }
 
   function bindEvents() {
-    $('shipSelect').addEventListener('change', () => loadVoyages());
-    $('voyageSelect').addEventListener('change', () => {
-      state.voyageId = Number($('voyageSelect').value) || null;
-      $('newPlanButton').disabled = !state.voyageId;
-      loadPlans(1);
-    });
     $('newPlanButton').addEventListener('click', () => openPlanDialog());
     $('planForm').addEventListener('submit', savePlan);
     $('cancelPlanDialog').addEventListener('click', () => $('planDialog').close());
@@ -349,15 +287,10 @@
     }
     document.title = `Riwayat Plan ${appCode}`;
     $('gateTitle').textContent = `Riwayat Stowage Plan ${appCode}`;
-    $('gateSubtitle').textContent = 'Monitoring dan pengelolaan plan berdasarkan kapal dan voyage.';
+    $('gateSubtitle').textContent = 'Riwayat plan untuk kapal yang dipilih dari halaman awal.';
     $('gateAppBadge').textContent = appLabel;
     bindEvents();
-    try {
-      await loadShips();
-    } catch (error) {
-      showEmpty('Daftar kapal gagal dimuat.');
-      setStatus(error.message, true);
-    }
+    await loadPlans(1);
   }
 
   initialize();

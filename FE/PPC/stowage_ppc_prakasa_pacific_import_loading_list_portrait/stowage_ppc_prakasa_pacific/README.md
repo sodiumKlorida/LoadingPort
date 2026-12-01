@@ -38,7 +38,9 @@ docker inspect laravel_app --format '{{json .Mounts}}'
 | Method | Endpoint | Fungsi |
 | --- | --- | --- |
 | GET | `/voyages` | Daftar voyage + kapal |
-| GET | `/ships` | Daftar kapal untuk pemilihan per halaman |
+| GET | `/ships` | Daftar kapal |
+| GET | `/plans?application_code=PPC` atau `LPC` | Riwayat plan dengan filter kode voyage dan tanggal stowage |
+| POST | `/plans` | Membuat voyage dan plan sekaligus |
 | GET | `/voyages/{id}/plans` | Daftar stowage plan |
 | POST | `/voyages/{id}/plans` | Buat plan bila belum ada |
 | GET | `/plans/{id}/positions` | Membaca posisi dari database |
@@ -64,7 +66,8 @@ docker inspect laravel_app --format '{{json .Mounts}}'
 - Saat dibuka, bridge memuat kontainer bersamaan dengan rantai voyage → plan → posisi. Kegagalan salah satu endpoint tidak menghalangi layout membaca posisi yang sudah tersimpan.
 - Skeleton awal ditampilkan minimal ~4 detik sejak skeleton muncul. API yang selesai lebih cepat tidak memotong durasi; data tetap dimuat di latar belakang dan langsung menggambar ulang Bay/Dock saat tersedia.
 - Posisi disinkronkan otomatis setiap 5 detik dan segera setelah tab kembali aktif.
-- PPC dan LPC memiliki pemilihan kapal, voyage, dan stowage plan masing-masing. Voyage yang ditampilkan mengikuti kapal terpilih.
+- Halaman riwayat mengambil konteks kapal dari tombol PPC/LPC pada halaman awal. Kode aplikasi harus cocok dengan `ships.code` di database; form Plan Baru membuat voyage dan stowage plan dalam satu transaksi. Filter tanggal menggunakan tanggal stowage voyage.
+- Kode pelabuhan SUB dan WGP tersedia sebagai saran pada form Plan Baru.
 - Setiap penyimpanan posisi membuat snapshot baru di tabel `stowage_snapshots`.
 - Karena layout PPC berbeda dari LPC, bridge memetakan **AFTER HATCH (`AH`) → bay `99`** dan **Tier tampilan `84/82` → tier API `10/8`**, lalu mengembalikannya saat data dibaca. Gunakan voyage/plan terpisah untuk PPC dan LPC agar tidak bertabrakan.
 - **Reset konten Bay saja** mengosongkan posisi plan aktif. **Kosongkan semua data + DB** juga menghapus seluruh master kontainer beserta posisinya.

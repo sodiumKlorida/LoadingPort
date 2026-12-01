@@ -13,53 +13,41 @@
             <div>
                 <a href="index.html" class="text-xs font-semibold text-sky-300 hover:text-white">← Pilih halaman</a>
                 <h1 id="gateTitle" class="mt-1 text-2xl font-black tracking-tight">Memuat Gate…</h1>
-                <p id="gateSubtitle" class="mt-1 text-sm text-slate-300">Riwayat dan monitoring stowage plan per kapal.</p>
+                <p id="gateSubtitle" class="mt-1 text-sm text-slate-300">Riwayat plan untuk kapal yang dipilih dari halaman awal.</p>
             </div>
             <span id="gateAppBadge" class="rounded-full border border-sky-400/40 bg-sky-400/10 px-3 py-1 text-xs font-bold text-sky-200"></span>
         </header>
 
-        <section class="mb-4 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:grid-cols-[1fr_1fr_auto] md:items-end">
-            <div>
-                <label for="shipSelect" class="mb-1 block text-xs font-bold uppercase tracking-wide text-slate-600">Kapal</label>
-                <select id="shipSelect" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-semibold focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200">
-                    <option value="">Memuat kapal…</option>
-                </select>
-            </div>
-            <div>
-                <label for="voyageSelect" class="mb-1 block text-xs font-bold uppercase tracking-wide text-slate-600">Voyage</label>
-                <select id="voyageSelect" disabled class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-semibold focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200">
-                    <option value="">Pilih kapal terlebih dahulu</option>
-                </select>
-            </div>
-            <button id="newPlanButton" type="button" disabled class="rounded-xl bg-sky-700 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-sky-800 disabled:cursor-not-allowed disabled:bg-slate-300">＋ Plan Baru</button>
+        <section class="mb-3 flex justify-end">
+            <button id="newPlanButton" type="button" class="rounded-xl bg-sky-700 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-sky-800">＋ Plan Baru</button>
         </section>
 
         <section class="flex flex-1 flex-col rounded-2xl border border-slate-200 bg-white shadow-sm">
-            <div class="grid gap-3 border-b border-slate-200 p-4 lg:grid-cols-[minmax(220px,1fr)_180px_180px_auto] lg:items-end">
+            <div class="grid grid-cols-2 gap-2 border-b border-slate-200 px-3 py-2 md:grid-cols-[minmax(180px,1fr)_150px_150px_auto] md:items-center">
                 <div>
-                    <label for="planSearch" class="mb-1 block text-xs font-bold uppercase tracking-wide text-slate-600">Cari plan</label>
-                    <input id="planSearch" type="search" placeholder="Nama plan…" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200">
+                    <label for="planSearch" class="sr-only">Cari kode voyage</label>
+                    <input id="planSearch" type="search" placeholder="Cari kode voyage…" class="col-span-2 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200 md:col-span-1">
                 </div>
                 <div>
-                    <label for="dateFrom" class="mb-1 block text-xs font-bold uppercase tracking-wide text-slate-600">Tanggal awal</label>
-                    <input id="dateFrom" type="date" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200">
+                    <label for="dateFrom" class="sr-only">Tanggal stowage dari</label>
+                    <input id="dateFrom" type="date" aria-label="Tanggal stowage dari" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200">
                 </div>
                 <div>
-                    <label for="dateTo" class="mb-1 block text-xs font-bold uppercase tracking-wide text-slate-600">Tanggal akhir</label>
-                    <input id="dateTo" type="date" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200">
+                    <label for="dateTo" class="sr-only">Tanggal stowage sampai</label>
+                    <input id="dateTo" type="date" aria-label="Tanggal stowage sampai" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200">
                 </div>
-                <button id="resetFilters" type="button" class="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Reset filter</button>
+                <button id="resetFilters" type="button" class="col-span-2 rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 md:col-span-1">Reset</button>
             </div>
 
             <div class="flex flex-wrap items-center justify-between gap-2 px-4 pt-4">
                 <div>
                     <h2 class="text-lg font-extrabold">Riwayat Plan</h2>
-                    <p id="resultSummary" class="text-xs text-slate-500">Pilih kapal dan voyage untuk melihat riwayat.</p>
+                    <p id="resultSummary" class="text-xs text-slate-500">Memuat daftar plan…</p>
                 </div>
                 <p id="gateStatus" role="status" aria-live="polite" class="text-sm text-slate-600"></p>
             </div>
             <div id="plansList" class="flex-1 space-y-3 p-4" aria-live="polite">
-                <div class="rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">Memuat data kapal…</div>
+                <div class="rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">Memuat data plan…</div>
             </div>
             <footer id="pagination" class="hidden flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-4 py-3">
                 <p id="paginationSummary" class="text-sm text-slate-600"></p>
@@ -75,11 +63,33 @@
         <form id="planForm" class="space-y-4 p-5">
             <div>
                 <h2 id="planDialogTitle" class="text-xl font-black">Plan Baru</h2>
-                <p id="planDialogDescription" class="mt-1 text-sm text-slate-500">Buat riwayat plan untuk voyage yang dipilih.</p>
+                <p id="planDialogDescription" class="mt-1 text-sm text-slate-500">Isi data voyage untuk membuat plan susunan kontainer.</p>
             </div>
-            <div>
+            <div id="planNameField" class="hidden">
                 <label for="planName" class="mb-1 block text-sm font-semibold">Nama plan</label>
-                <input id="planName" name="plan_name" required maxlength="120" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200">
+                <input id="planName" name="plan_name" maxlength="120" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200">
+            </div>
+            <div id="newVoyageFields" class="grid gap-3 sm:grid-cols-2">
+                <div>
+                    <label for="voyageCode" class="mb-1 block text-sm font-semibold">Kode voyage</label>
+                    <input id="voyageCode" name="voyage_no" required maxlength="50" autocomplete="off" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200">
+                </div>
+                <div>
+                    <label for="voyageDate" class="mb-1 block text-sm font-semibold">Tanggal</label>
+                    <input id="voyageDate" name="stowage_date" type="date" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200">
+                </div>
+                <div>
+                    <label for="loadingPort" class="mb-1 block text-sm font-semibold">Pelabuhan awal</label>
+                    <input id="loadingPort" name="loading_port" list="portCodes" required maxlength="100" placeholder="SUB atau WGP" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200">
+                </div>
+                <div>
+                    <label for="destinationPort" class="mb-1 block text-sm font-semibold">Pelabuhan tujuan</label>
+                    <input id="destinationPort" name="destination_port" list="portCodes" required maxlength="100" placeholder="SUB atau WGP" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200">
+                </div>
+                <datalist id="portCodes">
+                    <option value="SUB"></option>
+                    <option value="WGP"></option>
+                </datalist>
             </div>
             <div id="planStatusField" class="hidden">
                 <label for="planStatus" class="mb-1 block text-sm font-semibold">Status</label>
@@ -112,6 +122,6 @@
             </div>
         </div>
     </dialog>
-    <script defer src="shared/gate.js?v=gate-history-20261201"></script>
+    <script defer src="shared/gate.js?v=gate-plan-form-20261201"></script>
 </body>
 </html>
