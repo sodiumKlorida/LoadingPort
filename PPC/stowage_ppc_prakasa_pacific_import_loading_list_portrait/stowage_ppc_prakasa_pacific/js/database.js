@@ -224,6 +224,16 @@ function parseImportNumber(value) {
     return Number.isFinite(parsed) ? parsed : 0;
 }
 
+function normalizeImportDestination(value) {
+    const destination = normalizePort(value);
+    const abbreviations = {
+        SURABAYA: 'SUB',
+        WAINGAPU: 'WGP'
+    };
+
+    return abbreviations[destination] || destination;
+}
+
 function findImportSheet(wb) {
     const exact = wb.SheetNames.find((name) => name.trim().toLowerCase() === 'll');
     if (exact) return exact;
@@ -292,7 +302,7 @@ async function importLoadingList(file) {
             seal: col.seal >= 0 ? String(row[col.seal] ?? '').trim() : '',
             remarks: col.remarks >= 0 ? String(row[col.remarks] ?? '').trim() : '',
             loadingPort: normalizePort($('stowageLoadingPort')?.value || ''),
-            port: normalizePort($('stowageDestinationPort')?.value || '')
+            port: normalizeImportDestination($('stowageDestinationPort')?.value || '')
         });
     }
 

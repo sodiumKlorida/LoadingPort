@@ -122,7 +122,7 @@ function slotCardHTML(b, s, isDashed = false) {
   return `
     <div id="cell-${esc(b)}-${s}" data-bay="${esc(b)}" data-slot="${s}"
       ${isDraggable ? `draggable="true" data-record-id="${esc(dragRecordId)}" title="Klik untuk edit, seret ke slot lain untuk pindah/tukar, atau seret ke bawah untuk membuang"` : ''}
-      class="slot-card group relative flex h-full min-h-[92px] md:min-h-[66px] lg:min-h-[98px] min-w-[120px] md:min-w-[100px] lg:min-w-[128px] flex-col justify-between overflow-hidden rounded-xl md:rounded-lg lg:rounded-xl border transition duration-150 print:min-h-[34px] print:min-w-0 print:rounded-md print:border-slate-800 print:shadow-none ${cursorClass} ${cardSurface} ${dimClass}">
+      class="slot-card group relative isolate flex h-full min-h-[92px] md:min-h-[66px] lg:min-h-[98px] min-w-[120px] md:min-w-[100px] lg:min-w-[128px] flex-col justify-between overflow-hidden rounded-xl md:rounded-lg lg:rounded-xl border transition duration-150 print:min-h-[34px] print:min-w-0 print:rounded-md print:border-slate-800 print:shadow-none ${cursorClass} ${cardSurface} ${dimClass}">
       <!-- Top Cell & Weight Strip -->
       <div class="relative z-10 flex items-center justify-between gap-1.5 border-b px-2.5 py-1 text-[11px] font-bold print:border-slate-800 print:px-0.5 print:py-0 print:text-[5px] ${headerBg}">
         <span class="shrink-0 whitespace-nowrap tracking-tight">${esc(getCellNo(b, s))}</span>
@@ -155,8 +155,8 @@ function slotCardHTML(b, s, isDashed = false) {
         : `<span class="select-none text-transparent">&nbsp;</span>`
     }
       </div>
-        ${isBlocked ? `<svg class="pointer-events-none absolute inset-0 z-50 h-full w-full print:hidden" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-          <path d="M 0 0 L 100 100 M 100 0 L 0 100" fill="none" stroke="black" stroke-width="8" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+        ${isBlocked ? `<svg class="pointer-events-none absolute inset-0 z-50 h-full w-full text-black print:hidden" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M 10 10 L 90 90 M 90 10 L 10 90" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round"/>
         </svg>` : ''}
     </div>
   `;
