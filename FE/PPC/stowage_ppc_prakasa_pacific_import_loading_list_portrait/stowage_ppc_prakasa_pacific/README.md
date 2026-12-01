@@ -45,11 +45,11 @@ docker inspect laravel_app --format '{{json .Mounts}}'
 | POST | `/voyages/{id}/plans` | Buat plan bila belum ada |
 | GET | `/plans/{id}/positions` | Membaca posisi dari database |
 | PUT | `/plans/{id}/positions` | Menyimpan seluruh posisi + snapshot |
-| GET | `/containers` | Master kontainer |
-| POST | `/containers` | Tambah kontainer manual |
-| PUT | `/containers/{id}` | Ubah tipe dan kontainer 20 FT ↔ 21 FT |
-| POST | `/containers/import` | Import banyak kontainer dari Excel |
-| DELETE | `/containers/imported/reset` | Kosongkan posisi dan seluruh kontainer |
+| GET | `/plans/{plan}/containers?application_code=PPC` atau `LPC` | Master kontainer plan aktif |
+| POST | `/plans/{plan}/containers?application_code=PPC` atau `LPC` | Tambah kontainer manual |
+| PUT | `/plans/{plan}/containers/{id}?application_code=PPC` atau `LPC` | Ubah kontainer dalam plan |
+| POST | `/plans/{plan}/containers/import?application_code=PPC` atau `LPC` | Import kontainer untuk plan |
+| DELETE | `/plans/{plan}/containers/reset?application_code=PPC` atau `LPC` | Kosongkan kontainer dan posisi plan |
 
 ## Import Excel Loading List
 
@@ -58,7 +58,7 @@ docker inspect laravel_app --format '{{json .Mounts}}'
 3. Aplikasi memakai sheet bernama `LL`. Jika tidak ada, sheet pertama yang memiliki header `NO CONTAINER` yang dipakai.
 4. Header yang dikenali: `NO CONTAINER`, `TONASE`/`WEIGHT`/`BERAT`, `DESCRIPTION`, `SEAL`, `20'`/`20 FT`, `21 FT`, `40'`/`40 HC`/`40 FT`, `SIZE`/`FEET`, dan `REMARKS`.
 5. Nomor kontainer dinormalisasi ke format ISO (`4 huruf + 7 angka`). Baris bukan kontainer dan baris tanpa ukuran dihitung dan dilaporkan, bukan menggagalkan seluruh import.
-6. Setelah konfirmasi preview, data dikirim ke `POST /containers/import`. Nomor duplikat dilewati. Ringkasan menampilkan jumlah berhasil disimpan, duplikat, gagal, baris non-kontainer, dan ukuran tidak valid.
+6. Setelah konfirmasi preview, data dikirim ke endpoint import plan aktif. Nomor duplikat dalam plan yang sama dilewati; nomor yang sama tetap dapat digunakan pada plan lain.
 7. Daftar kontainer dimuat ulang otomatis dari Laravel setelah import.
 
 ## Perilaku aplikasi
@@ -70,7 +70,7 @@ docker inspect laravel_app --format '{{json .Mounts}}'
 - Kode pelabuhan SUB dan WGP tersedia sebagai saran pada form Plan Baru.
 - Setiap penyimpanan posisi membuat snapshot baru di tabel `stowage_snapshots`.
 - Karena layout PPC berbeda dari LPC, bridge memetakan **AFTER HATCH (`AH`) → bay `99`** dan **Tier tampilan `84/82` → tier API `10/8`**, lalu mengembalikannya saat data dibaca. Gunakan voyage/plan terpisah untuk PPC dan LPC agar tidak bertabrakan.
-- **Reset konten Bay saja** mengosongkan posisi plan aktif. **Kosongkan semua data + DB** juga menghapus seluruh master kontainer beserta posisinya.
+- **Reset konten Bay saja** mengosongkan posisi plan aktif. **Kosongkan semua data + DB** menghapus kontainer dan posisi pada plan aktif saja; plan lain tidak berubah.
 
 ## Cetak
 

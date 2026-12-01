@@ -406,7 +406,7 @@ async function clearBayContent() {
     handleContainerSearch(false);
 }
 
-// Hapus permanen SEMUA kontainer (import Excel + input manual), lalu kosongkan posisi Bay.
+// Hapus kontainer dan posisi pada plan aktif.
 async function clearAllContainersAndBay() {
     const resetContainers = window.resetAllContainers || window.resetImportedContainers;
     if (typeof resetContainers !== 'function') {
@@ -431,7 +431,7 @@ async function clearAllContainersAndBay() {
     renderAvailableContainerCards();
     handleContainerSearch(false);
     if ($('availableDbStatus')) {
-        $('availableDbStatus').textContent = `${databaseRows.length} kontainer tersedia setelah reset semua kontainer.`;
+        $('availableDbStatus').textContent = `${databaseRows.length} kontainer tersedia setelah reset plan aktif.`;
     }
     if ($('dbStatus')) {
         $('dbStatus').textContent = `${databaseRows.length} kontainer dimuat dari Laravel API.`;

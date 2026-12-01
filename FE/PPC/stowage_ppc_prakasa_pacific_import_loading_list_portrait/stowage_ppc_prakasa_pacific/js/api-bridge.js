@@ -22,6 +22,11 @@
   let saveQueue = Promise.resolve();
   let loadingPlan = false;
   let apiContainersByNumber = new Map();
+  const planContainersPath = (suffix = '') => {
+    if (!activePlanId) throw new Error('Plan aktif belum tersedia.');
+    const separator = suffix.includes('?') ? '&' : '?';
+    return `/plans/${activePlanId}/containers${suffix}${separator}application_code=${PAGE_CODE}`;
+  };
 
   // Polling sinkronisasi antar user. Route yang dipakai tetap GET /plans/{plan}/positions.
   const POLL_INTERVAL_MS = 5000;
@@ -60,7 +65,7 @@
   const unwrap = (body) => Array.isArray(body?.data) ? body.data : (body?.data?.data || []);
   window.StowageAPI = {
     async createContainer(container) {
-      const created = await apiRequest('/containers', {
+      const created = await apiRequest(planContainersPath(''), {
         method: 'POST',
         body: JSON.stringify({
           container_no: container.number,
@@ -89,7 +94,7 @@
         seal_no: container.seal || null,
         remarks: container.remarks || null
       }));
-      return apiRequest('/containers/import', {
+      return apiRequest(planContainersPath('/import'), {
         method: 'POST',
         body: JSON.stringify({ containers: payload })
       });
@@ -203,7 +208,7 @@
     let lastPage = 1;
     const rows = [];
     do {
-      const body = await apiRequest(`/containers?per_page=500&page=${page}`);
+      const body = await apiRequest(planContainersPath(`?per_page=500&page=${page}`));
       const pageRows = unwrap(body);
       rows.push(...pageRows.map(mapApiContainer));
       const paginator = body?.data && !Array.isArray(body.data) ? body.data : body;
@@ -527,7 +532,7 @@
       if (currentFt !== desiredFt || currentType !== desiredType) {
         const updates = { container_type: desiredType };
         if (currentFt !== desiredFt) updates.size_ft = desiredFt;
-        const updated = await apiRequest(`/containers/${known.id}`, {
+        const updated = await apiRequest(planContainersPath(`/${known.id}`), {
           method: 'PUT',
           body: JSON.stringify(updates)
         });
@@ -556,7 +561,7 @@
 
     if (record.containerId) return Number(record.containerId);
 
-    const created = await apiRequest('/containers', {
+    const created = await apiRequest(planContainersPath(''), {
       method: 'POST',
       body: JSON.stringify({
         container_no: record.number,
@@ -662,13 +667,11 @@
     return body;
   };
 
-  // Hapus permanen SEMUA kontainer (import Excel + input manual) di database Laravel.
-  // Route tetap memakai endpoint reset yang sudah ada; backend harus menghapus
-  // seluruh baris containers, bukan hanya yang source = IMPORT.
+  // Hapus seluruh kontainer dan posisi hanya dari plan aktif.
   window.resetAllContainers = async function () {
     await waitForPendingSave();
-    const body = await apiRequest('/containers/imported/reset', { method: 'DELETE' });
-    setApiStatus('Semua kontainer (import Excel dan input manual) dihapus permanen dari database.');
+    const body = await apiRequest(planContainersPath('/reset'), { method: 'DELETE' });
+    setApiStatus(`Semua kontainer plan ${activePlanId} dikosongkan.`);
     return body;
   };
 

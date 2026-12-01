@@ -342,7 +342,7 @@ $('clearContentOnlyBtn').addEventListener('click', async () => {
 $('clearImportedBtn').addEventListener('click', async () => {
     const btn = $('clearImportedBtn');
     if (btn.disabled) return;
-    const message = 'HAPUS PERMANEN semua kontainer dari database Laravel (import Excel DAN input manual) dan kosongkan Bay Content? Tindakan ini tidak dapat dibatalkan.';
+    const message = 'HAPUS PERMANEN semua kontainer dari plan aktif (import Excel DAN input manual) dan kosongkan Bay Content? Tindakan ini tidak dapat dibatalkan.';
     if (!confirm(message)) return;
 
     closeClearDataModal();
@@ -351,7 +351,7 @@ $('clearImportedBtn').addEventListener('click', async () => {
     try {
         await clearAllContainersAndBay();
     } catch (err) {
-        alert('Gagal menghapus semua kontainer: ' + err.message);
+        alert('Gagal menghapus kontainer plan: ' + err.message);
     } finally {
         if (typeof hideAppSkeleton === 'function') hideAppSkeleton();
         btn.disabled = false;
