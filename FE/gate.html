@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="id">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -20,36 +21,48 @@
         }
     </style>
 </head>
+
 <body class="min-h-screen bg-slate-100 text-slate-900">
     <div class="mx-auto flex min-h-screen w-full max-w-7xl flex-col px-4 py-5 sm:px-6 lg:px-8">
-        <header class="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-slate-900 px-5 py-4 text-white shadow">
+        <header
+            class="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-slate-900 px-5 py-4 text-white shadow">
             <div>
                 <a href="../index.html" class="text-xs font-semibold text-sky-300 hover:text-white">← Pilih halaman</a>
                 <h1 id="gateTitle" class="mt-1 text-2xl font-black tracking-tight">Memuat Gate…</h1>
-                <p id="gateSubtitle" class="mt-1 text-sm text-slate-300">Riwayat plan untuk kapal yang dipilih dari halaman awal.</p>
+                <p id="gateSubtitle" class="mt-1 text-sm text-slate-300">Riwayat plan untuk kapal yang dipilih dari
+                    halaman awal.</p>
             </div>
-            <span id="gateAppBadge" class="rounded-full border border-sky-400/40 bg-sky-400/10 px-3 py-1 text-xs font-bold text-sky-200"></span>
+            <span id="gateAppBadge" class="rounded-full border border-sky-400/40 bg-sky-400/10 opacity-0 px-3 py-1 text-xs font-bold text-sky-200"></span>
+
+            <button id="newPlanButton" type="button"
+                class="rounded-xl bg-sky-700 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-sky-800">＋
+                Plan Baru</button>
         </header>
 
-        <section class="mb-3 flex justify-end">
-            <button id="newPlanButton" type="button" class="rounded-xl bg-sky-700 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-sky-800">＋ Plan Baru</button>
-        </section>
+        <!-- <section class=" flex justify-end">
+
+        </section> -->
 
         <section class="flex flex-1 flex-col rounded-2xl border border-slate-200 bg-white shadow-sm">
-            <div class="grid grid-cols-2 gap-2 border-b border-slate-200 px-3 py-2 md:grid-cols-[minmax(180px,1fr)_150px_150px_auto] md:items-center">
+            <div
+                class="grid grid-cols-2 gap-2 border-b border-slate-200 px-3 py-2 md:grid-cols-[minmax(180px,1fr)_150px_150px_auto] md:items-center">
                 <div>
                     <label for="planSearch" class="sr-only">Cari kode voyage</label>
-                    <input id="planSearch" type="search" placeholder="Cari kode voyage…" class="col-span-2 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200 md:col-span-1">
+                    <input id="planSearch" type="search" placeholder="Cari kode voyage…"
+                        class="col-span-2 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200 md:col-span-1">
                 </div>
                 <div>
                     <label for="dateFrom" class="sr-only">Tanggal stowage dari</label>
-                    <input id="dateFrom" type="date" aria-label="Tanggal stowage dari" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200">
+                    <input id="dateFrom" type="date" aria-label="Tanggal stowage dari"
+                        class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200">
                 </div>
                 <div>
                     <label for="dateTo" class="sr-only">Tanggal stowage sampai</label>
-                    <input id="dateTo" type="date" aria-label="Tanggal stowage sampai" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200">
+                    <input id="dateTo" type="date" aria-label="Tanggal stowage sampai"
+                        class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200">
                 </div>
-                <button id="resetFilters" type="button" class="col-span-2 rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 md:col-span-1">Reset</button>
+                <button id="resetFilters" type="button"
+                    class="col-span-2 rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 md:col-span-1">Reset</button>
             </div>
 
             <div class="flex flex-wrap items-center justify-between gap-2 px-4 pt-4">
@@ -60,44 +73,57 @@
                 <p id="gateStatus" role="status" aria-live="polite" class="text-sm text-slate-600"></p>
             </div>
             <div id="plansList" class="flex-1 space-y-3 p-4" aria-live="polite">
-                <div class="rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">Memuat data plan…</div>
+                <div class="rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">
+                    Memuat data plan…</div>
             </div>
-            <footer id="pagination" class="hidden flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-4 py-3">
+            <footer id="pagination"
+                class="hidden flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-4 py-3">
                 <p id="paginationSummary" class="text-sm text-slate-600"></p>
                 <div class="flex gap-2">
-                    <button id="previousPage" type="button" class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-semibold hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40">Sebelumnya</button>
-                    <button id="nextPage" type="button" class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-semibold hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40">Berikutnya</button>
+                    <button id="previousPage" type="button"
+                        class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-semibold hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40">Sebelumnya</button>
+                    <button id="nextPage" type="button"
+                        class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-semibold hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40">Berikutnya</button>
                 </div>
             </footer>
         </section>
     </div>
 
-    <dialog id="planDialog" class="fixed inset-0 m-auto max-h-[90vh] w-[min(92vw,460px)] overflow-y-auto rounded-2xl border-0 p-0 shadow-2xl backdrop:bg-slate-950/60">
+    <dialog id="planDialog"
+        class="fixed inset-0 m-auto max-h-[90vh] w-[min(92vw,460px)] overflow-y-auto rounded-2xl border-0 p-0 shadow-2xl backdrop:bg-slate-950/60">
         <form id="planForm" class="space-y-4 p-5">
             <div>
                 <h2 id="planDialogTitle" class="text-xl font-black">Plan Baru</h2>
-                <p id="planDialogDescription" class="mt-1 text-sm text-slate-500">Isi data voyage untuk membuat plan susunan kontainer.</p>
+                <p id="planDialogDescription" class="mt-1 text-sm text-slate-500">Isi data voyage untuk membuat plan
+                    susunan kontainer.</p>
             </div>
             <div id="planNameField" class="hidden">
                 <label for="planName" class="mb-1 block text-sm font-semibold">Nama plan</label>
-                <input id="planName" name="plan_name" maxlength="120" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200">
+                <input id="planName" name="plan_name" maxlength="120"
+                    class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200">
             </div>
             <div id="newVoyageFields" class="grid gap-3 sm:grid-cols-2">
                 <div>
                     <label for="voyageCode" class="mb-1 block text-sm font-semibold">Kode voyage</label>
-                    <input id="voyageCode" name="voyage_no" required maxlength="50" autocomplete="off" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200">
+                    <input id="voyageCode" name="voyage_no" required maxlength="50" autocomplete="off"
+                        class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200">
                 </div>
                 <div>
                     <label for="voyageDate" class="mb-1 block text-sm font-semibold">Tanggal</label>
-                    <input id="voyageDate" name="stowage_date" type="date" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200">
+                    <input id="voyageDate" name="stowage_date" type="date" required
+                        class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200">
                 </div>
                 <div>
                     <label for="loadingPort" class="mb-1 block text-sm font-semibold">Pelabuhan awal</label>
-                    <input id="loadingPort" name="loading_port" list="portCodes" required maxlength="100" placeholder="SUB atau WGP" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200">
+                    <input id="loadingPort" name="loading_port" list="portCodes" required maxlength="100"
+                        placeholder="SUB atau WGP"
+                        class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200">
                 </div>
                 <div>
                     <label for="destinationPort" class="mb-1 block text-sm font-semibold">Pelabuhan tujuan</label>
-                    <input id="destinationPort" name="destination_port" list="portCodes" required maxlength="100" placeholder="SUB atau WGP" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200">
+                    <input id="destinationPort" name="destination_port" list="portCodes" required maxlength="100"
+                        placeholder="SUB atau WGP"
+                        class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200">
                 </div>
                 <datalist id="portCodes">
                     <option value="SUB"></option>
@@ -106,7 +132,8 @@
             </div>
             <div id="planStatusField" class="hidden">
                 <label for="planStatus" class="mb-1 block text-sm font-semibold">Status</label>
-                <select id="planStatus" name="status" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200">
+                <select id="planStatus" name="status"
+                    class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200">
                     <option value="DRAFT">Draft</option>
                     <option value="PUBLISHED">Published</option>
                     <option value="ARCHIVED">Archived</option>
@@ -114,8 +141,10 @@
             </div>
             <p id="planFormError" class="hidden rounded-lg bg-rose-50 p-2 text-sm text-rose-700"></p>
             <div class="flex justify-end gap-2 pt-1">
-                <button id="cancelPlanDialog" type="button" class="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold">Batal</button>
-                <button id="savePlanButton" type="submit" class="rounded-xl bg-sky-700 px-4 py-2 text-sm font-bold text-white hover:bg-sky-800">Simpan</button>
+                <button id="cancelPlanDialog" type="button"
+                    class="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold">Batal</button>
+                <button id="savePlanButton" type="submit"
+                    class="rounded-xl bg-sky-700 px-4 py-2 text-sm font-bold text-white hover:bg-sky-800">Simpan</button>
             </div>
         </form>
     </dialog>
@@ -127,14 +156,17 @@
                     <p class="text-xs font-bold uppercase tracking-widest text-sky-700">Monitoring Plan</p>
                     <h2 id="previewTitle" class="mt-1 text-xl font-black"></h2>
                 </div>
-                <button id="closePreviewDialog" type="button" aria-label="Tutup preview" class="rounded-lg px-2 py-1 text-xl text-slate-500 hover:bg-slate-100">×</button>
+                <button id="closePreviewDialog" type="button" aria-label="Tutup preview"
+                    class="rounded-lg px-2 py-1 text-xl text-slate-500 hover:bg-slate-100">×</button>
             </div>
             <div id="previewDetails" class="grid grid-cols-2 gap-3 text-sm"></div>
             <div class="flex justify-end">
-                <button id="previewDone" type="button" class="rounded-xl bg-slate-900 px-4 py-2 text-sm font-bold text-white">Tutup</button>
+                <button id="previewDone" type="button"
+                    class="rounded-xl bg-slate-900 px-4 py-2 text-sm font-bold text-white">Tutup</button>
             </div>
         </div>
     </dialog>
     <script defer src="shared/gate.js?v=gate-plan-form-20261201"></script>
 </body>
+
 </html>

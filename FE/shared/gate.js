@@ -94,26 +94,34 @@
       return;
     }
 
-    $('plansList').innerHTML = state.plans.map((plan) => `
-      <article class="flex flex-col gap-4 rounded-xl border border-slate-200 p-4 transition hover:border-sky-300 hover:shadow-sm sm:flex-row sm:items-center sm:justify-between">
-        <div class="min-w-0">
-          <div class="flex flex-wrap items-center gap-2">
-            <h3 class="truncate text-base font-extrabold">${escapeHtml(plan.voyage?.voyage_no || plan.plan_name)}</h3>
-            <span class="rounded-full px-2.5 py-1 text-[10px] font-bold ${statusClass(plan.status)}">${escapeHtml(plan.status)}</span>
-            <span class="rounded-full bg-sky-50 px-2.5 py-1 text-[10px] font-bold text-sky-800">v${escapeHtml(plan.version_no)}</span>
+    $('plansList').innerHTML = state.plans.map((plan) => {
+      const loadingListCount = Number(plan.containers_count || 0);
+      const loadingListBadge = loadingListCount > 0
+        ? `<span class="rounded-full bg-emerald-100 px-2.5 py-1 text-[10px] font-bold text-emerald-800">Ada loading list · ${loadingListCount} kontainer</span>`
+        : '<span class="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold text-slate-600">Belum ada loading list</span>';
+
+      return `
+        <article class="flex flex-col gap-4 rounded-xl border border-slate-200 p-4 transition hover:border-sky-300 hover:shadow-sm sm:flex-row sm:items-center sm:justify-between">
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <h3 class="truncate text-base font-extrabold">${escapeHtml(plan.voyage?.voyage_no || plan.plan_name)}</h3>
+              <span class="rounded-full px-2.5 py-1 text-[10px] font-bold ${statusClass(plan.status)}">${escapeHtml(plan.status)}</span>
+              <span class="rounded-full bg-sky-50 px-2.5 py-1 text-[10px] font-bold text-sky-800">v${escapeHtml(plan.version_no)}</span>
+              ${loadingListBadge}
+            </div>
+            <p class="mt-1 text-sm text-slate-600">${escapeHtml(plan.voyage?.loading_port || '—')} → ${escapeHtml(plan.voyage?.destination_port || '—')} · ${escapeHtml(plan.voyage?.stowage_date || '—')}</p>
+            <p class="mt-1 text-xs text-slate-500">Dibuat ${escapeHtml(formatDate(plan.created_at))} · Diperbarui ${escapeHtml(formatDate(plan.updated_at))}</p>
+            <p class="mt-1 text-xs font-semibold text-slate-700">${Number(plan.positions_count || 0)} container · ${Number(plan.snapshots_count || 0)} riwayat simpan</p>
           </div>
-          <p class="mt-1 text-sm text-slate-600">${escapeHtml(plan.voyage?.loading_port || '—')} → ${escapeHtml(plan.voyage?.destination_port || '—')} · ${escapeHtml(plan.voyage?.stowage_date || '—')}</p>
-          <p class="mt-1 text-xs text-slate-500">Dibuat ${escapeHtml(formatDate(plan.created_at))} · Diperbarui ${escapeHtml(formatDate(plan.updated_at))}</p>
-          <p class="mt-1 text-xs font-semibold text-slate-700">${Number(plan.positions_count || 0)} container · ${Number(plan.snapshots_count || 0)} riwayat simpan</p>
-        </div>
-        <div class="flex shrink-0 flex-wrap gap-2">
-          <button type="button" data-action="preview" data-id="${Number(plan.id)}" class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold hover:bg-slate-50">Monitoring</button>
-          <button type="button" data-action="edit" data-id="${Number(plan.id)}" class="rounded-lg border border-sky-300 px-3 py-2 text-xs font-bold text-sky-800 hover:bg-sky-50">Edit</button>
-          <a href="${escapeHtml(appUrl(plan))}" class="rounded-lg bg-sky-700 px-3 py-2 text-xs font-bold text-white hover:bg-sky-800">Buka plan</a>
-          <button type="button" data-action="delete" data-id="${Number(plan.id)}" class="rounded-lg border border-rose-200 px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-50">Hapus</button>
-        </div>
-      </article>
-    `).join('');
+          <div class="flex shrink-0 flex-wrap gap-2">
+            <button type="button" data-action="preview" data-id="${Number(plan.id)}" class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold hover:bg-slate-50">Monitoring</button>
+            <button type="button" data-action="edit" data-id="${Number(plan.id)}" class="rounded-lg border border-sky-300 px-3 py-2 text-xs font-bold text-sky-800 hover:bg-sky-50">Edit</button>
+            <a href="${escapeHtml(appUrl(plan))}" class="rounded-lg bg-sky-700 px-3 py-2 text-xs font-bold text-white hover:bg-sky-800">Buka plan</a>
+            <button type="button" data-action="delete" data-id="${Number(plan.id)}" class="rounded-lg border border-rose-200 px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-50">Hapus</button>
+          </div>
+        </article>
+      `;
+    }).join('');
   }
 
   function renderPagination(paginator) {
