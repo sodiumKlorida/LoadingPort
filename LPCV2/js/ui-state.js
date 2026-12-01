@@ -200,6 +200,16 @@ function showBaySkeleton() {
         <div class="grid grid-cols-2 gap-3">${bayCard.repeat(4)}</div>
       </section>`;
 
+    const tierHosts = [1, 2, 3, 4, 5]
+        .map((tier) => $(`tier${tier}-content`))
+        .filter(Boolean);
+    if (tierHosts.length) {
+        tierHosts.forEach((tierHost, index) => {
+            tierHost.innerHTML = hold(`CARGO HOLD · TIER ${String((index + 1) * 2).padStart(2, '0')}`);
+        });
+        return;
+    }
+
     host.innerHTML = hold('CARGO HOLD 2') + hold('CARGO HOLD 1');
 }
 

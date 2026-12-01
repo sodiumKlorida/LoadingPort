@@ -38,13 +38,14 @@ docker inspect laravel_app --format '{{json .Mounts}}'
 | Method | Endpoint | Fungsi |
 | --- | --- | --- |
 | GET | `/voyages` | Daftar voyage + kapal |
+| GET | `/ships` | Daftar kapal untuk pemilihan per halaman |
 | GET | `/voyages/{id}/plans` | Daftar stowage plan |
 | POST | `/voyages/{id}/plans` | Buat plan bila belum ada |
 | GET | `/plans/{id}/positions` | Membaca posisi dari database |
 | PUT | `/plans/{id}/positions` | Menyimpan seluruh posisi + snapshot |
 | GET | `/containers` | Master kontainer |
 | POST | `/containers` | Tambah kontainer manual |
-| PUT | `/containers/{id}` | Ubah kontainer (20 FT ↔ 21 FT) |
+| PUT | `/containers/{id}` | Ubah tipe dan kontainer 20 FT ↔ 21 FT |
 | POST | `/containers/import` | Import banyak kontainer dari Excel |
 | DELETE | `/containers/imported/reset` | Kosongkan posisi dan seluruh kontainer |
 
@@ -63,6 +64,7 @@ docker inspect laravel_app --format '{{json .Mounts}}'
 - Saat dibuka, bridge memuat kontainer bersamaan dengan rantai voyage → plan → posisi. Kegagalan salah satu endpoint tidak menghalangi layout membaca posisi yang sudah tersimpan.
 - Skeleton awal ditampilkan minimal ~4 detik sejak skeleton muncul. API yang selesai lebih cepat tidak memotong durasi; data tetap dimuat di latar belakang dan langsung menggambar ulang Bay/Dock saat tersedia.
 - Posisi disinkronkan otomatis setiap 5 detik dan segera setelah tab kembali aktif.
+- PPC dan LPC memiliki pemilihan kapal, voyage, dan stowage plan masing-masing. Voyage yang ditampilkan mengikuti kapal terpilih.
 - Setiap penyimpanan posisi membuat snapshot baru di tabel `stowage_snapshots`.
 - Karena layout PPC berbeda dari LPC, bridge memetakan **AFTER HATCH (`AH`) → bay `99`** dan **Tier tampilan `84/82` → tier API `10/8`**, lalu mengembalikannya saat data dibaca. Gunakan voyage/plan terpisah untuk PPC dan LPC agar tidak bertabrakan.
 - **Reset konten Bay saja** mengosongkan posisi plan aktif. **Kosongkan semua data + DB** juga menghapus seluruh master kontainer beserta posisinya.

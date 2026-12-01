@@ -125,7 +125,7 @@ function slotCardHTML(b, s, isDashed = false) {
       class="slot-card group relative flex h-full min-h-[92px] md:min-h-[66px] lg:min-h-[98px] min-w-[120px] md:min-w-[100px] lg:min-w-[128px] flex-col justify-between overflow-hidden rounded-xl md:rounded-lg lg:rounded-xl border transition duration-150 print:min-h-[34px] print:min-w-0 print:rounded-md print:border-slate-800 print:shadow-none ${cursorClass} ${cardSurface} ${isDashed && hasRecord ? 'border-2 border-dashed' : ''} ${dimClass}">
       ${isBlocked
       ? `<span class="absolute inset-0 z-50 flex items-center justify-center pointer-events-none" aria-hidden="true">
-                  <span class="text-black text-[7rem] md:text-[10rem] lg:text-[11rem] font-black leading-none print:text-[44px] print:leading-none">×</span>
+                  <span class="text-black text-[7rem] md:text-[10rem] lg:text-[11rem] font-black leading-none print:text-[36px] print:leading-none">×</span>
                 </span>`
       : ''}
       <!-- Top Cell & Weight Strip -->
@@ -146,14 +146,14 @@ function slotCardHTML(b, s, isDashed = false) {
 
       <!-- Bottom Route & Size Strip: hanya dipakai di layar, di cetak disembunyikan
            supaya kartu Bay berisi No Cell + Nomor Kontainer + Tonase saja. -->
-      <div class="flex min-h-[26px] items-center justify-between gap-1.5 border-t border-slate-200/80 bg-white/70 px-2.5 py-1 text-[10px] font-bold print:hidden">
+      <div class="flex min-h-[26px] min-w-0 items-center justify-between gap-1.5 border-t border-slate-200/80 bg-white/70 px-2.5 py-1 text-[10px] font-bold print:hidden">
         ${hasRecord
-      ? `<span class="shrink-0 whitespace-nowrap text-slate-700 print:shrink print:whitespace-normal print:break-all print:text-[6px] print:leading-[1.1]">${loadPort}&rarr;${discPort}</span>
+      ? `<span title="${loadPort} → ${discPort}" class="min-w-0 flex-1 truncate text-slate-700 print:shrink print:whitespace-normal print:break-all print:text-[6px] print:leading-[1.1]">${loadPort}&rarr;${discPort}</span>
                <span class="shrink-0 whitespace-nowrap rounded px-1.5 py-0.5 text-[10px] font-extrabold print:px-1 print:py-0 print:text-[6.5px] ${sizeBadge}">
                  ${esc(r.size || '20 FT')}
                </span>`
       : isBlocked
-        ? `<span class="shrink-0 whitespace-nowrap text-amber-800/80 print:shrink print:whitespace-normal print:break-all print:text-[6px] print:leading-[1.1]">${loadPort}&rarr;${discPort}</span>
+        ? `<span title="${loadPort} → ${discPort}" class="min-w-0 flex-1 truncate text-amber-800/80 print:shrink print:whitespace-normal print:break-all print:text-[6px] print:leading-[1.1]">${loadPort}&rarr;${discPort}</span>
                  <span class="shrink-0 whitespace-nowrap rounded px-1.5 py-0.5 text-[9px] font-extrabold print:px-1 print:py-0 print:text-[6.5px] ${sizeBadge}">
                    40 FT
                  </span>`
@@ -301,6 +301,77 @@ function renderBayCard(b) {
   `;
 }
 
+const V2_TIER_SLOTS = {
+  1: [13, 14, 15, 16],
+  2: [9, 10, 11, 12],
+  3: [5, 6, 7, 8],
+  4: [1, 2, 3, 4],
+  5: [17, 18]
+};
+
+function renderTierBayCard(bay, tierIndex) {
+  const slots = V2_TIER_SLOTS[tierIndex];
+  const tierValue = tierIndex * 2;
+  const recordsInTier = records.filter(
+    (record) => String(record.bay) === String(bay) && slots.includes(Number(record.slot))
+  );
+  const blockedSlots = slots.filter(
+    (slot) => !records.find((record) => String(record.bay) === String(bay) && Number(record.slot) === slot)
+      && getBlockingRecord(bay, slot)
+  ).length;
+  const occupied = recordsInTier.length + blockedSlots;
+  const tierWeight = getBaySlotsWeight(bay, slots);
+  const tierWeights = {
+    10: getBaySlotsWeight(bay, [17, 18]),
+    8: getBaySlotsWeight(bay, [1, 2, 3, 4]),
+    6: getBaySlotsWeight(bay, [5, 6, 7, 8]),
+    4: getBaySlotsWeight(bay, [9, 10, 11, 12]),
+    2: getBaySlotsWeight(bay, [13, 14, 15, 16])
+  };
+  const bayTotal = Object.values(tierWeights).reduce((total, weight) => total + weight, 0);
+  const cards = slots.map((slot) => slotCardHTML(bay, slot, tierIndex === 5));
+  const cellGrid = tierIndex === 5
+    ? `<div></div>${cards.join('')}<div></div>`
+    : cards.join('');
+
+  return `
+    <article id="panel-${bay}-tier-${tierIndex}" data-bay-panel="${bay}" aria-label="${esc(bayLabel(bay))}"
+      class="bay-panel flex min-h-[190px] min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+      <div class="grid flex-1 grid-cols-4 items-stretch gap-2 p-2">
+        ${cellGrid}
+      </div>
+      <details class="border-t border-slate-200 px-3 py-2">
+        <summary class="cursor-pointer text-xs font-extrabold text-slate-700">V.MOV per tier · Total ${formatTon(bayTotal)} TON</summary>
+        <div class="mt-2 grid grid-cols-2 gap-1 text-[11px] sm:grid-cols-5">
+          ${[10, 8, 6, 4, 2].map((tier) => `
+            <div class="flex justify-between gap-2 rounded bg-slate-50 px-2 py-1">
+              <span class="font-semibold text-slate-500">Tier ${String(tier).padStart(2, '0')}</span>
+              <span class="font-extrabold text-slate-800">${formatTon(tierWeights[tier])} T</span>
+            </div>
+          `).join('')}
+        </div>
+      </details>
+    </article>
+  `;
+}
+
+function renderTierViews() {
+  Object.keys(V2_TIER_SLOTS).forEach((tierKey) => {
+    const tierIndex = Number(tierKey);
+    const host = $(`tier${tierIndex}-content`);
+    if (!host) return;
+
+    host.innerHTML = CARGO_HOLD_GROUPS.map((group) => `
+      <section class="cargo-hold-group flex shrink-0 flex-col gap-2 rounded-2xl border-2 border-slate-300 bg-slate-50 p-3">
+        <h2 class="text-xs font-black tracking-widest text-slate-900">${group.label} · TIER ${String(tierIndex * 2).padStart(2, '0')}</h2>
+        <div class="grid grid-cols-1 gap-2 2xl:grid-cols-2">
+          ${group.bays.map((bay) => renderTierBayCard(bay, tierIndex)).join('')}
+        </div>
+      </section>
+    `).join('');
+  });
+}
+
 function getNavButtonClasses(b) {
   const searchVal = ($('search')?.value || '').trim().toLowerCase();
   const count = getBayOccupiedSlotsCount(b);
@@ -404,16 +475,17 @@ function releaseProgrammaticScrollLock() {
 
 function detectActiveBayOnScroll() {
   if (isProgrammaticScroll) return;
-  const container = $('bays');
+  const container = $('tier-view-host') || $('bays');
   if (!container) return;
 
   const rect = container.getBoundingClientRect();
   const focalY = rect.top + Math.min(90, rect.height * 0.22);
   let bestBay = BAY_IDS[0];
   let minDistance = Infinity;
+  const activeTierView = $(`tier${window.activeTier || 1}-content`);
 
   BAY_IDS.slice().reverse().forEach((b) => {
-    const panel = $('panel-' + b);
+    const panel = activeTierView?.querySelector(`[data-bay-panel="${b}"]`);
     if (!panel) return;
     const pRect = panel.getBoundingClientRect();
     const panelCenter = (pRect.top + pRect.bottom) / 2;
@@ -438,6 +510,14 @@ function render(preserveScroll = false) {
   // Skeleton sedang aktif (load/import/reset): jangan timpa placeholder Bay
   // sebelum proses selesai. hideBaySkeleton() yang akan memanggil render ulang.
   if (baysEl && baysEl.dataset.skeleton === '1') return;
+
+  if ($('tier1-content')) {
+    renderTierViews();
+    updateSummary();
+    renderAvailableContainerCards();
+    if (preserveScroll && baysEl) baysEl.scrollTop = prevScrollTop;
+    return;
+  }
 
   baysEl.innerHTML = CARGO_HOLD_GROUPS.map((group) => `
     <section class="cargo-hold-group flex shrink-0 flex-col gap-3 rounded-2xl border-2 border-slate-400 bg-slate-50 p-3 md:gap-2.5 md:p-3 lg:gap-2.5 lg:p-3 print:gap-2 print:border print:p-2" aria-labelledby="cargo-hold-label-${group.id}">
@@ -464,6 +544,8 @@ function render(preserveScroll = false) {
 
 function focusContainerCell(bay, slot, closeMobile = false) {
   activeBay = bay === 'AH' ? 'AH' : Number(bay);
+  const tier = CELL_LAYOUT[Number(slot)]?.tier;
+  if (tier && typeof openTier === 'function') openTier(tier / 2);
   render(true);
 
   if (closeMobile) {

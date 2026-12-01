@@ -12,7 +12,9 @@
     : (location.protocol === 'file:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')
       ? LOCAL_API_BASE
       : REMOTE_API_BASE;
+  const PAGE_CODE = 'LPC';
   let activeVoyageId = null;
+  let activeShipId = null;
   let activePlanId = null;
   let saveTimer = null;
   let saveQueue = Promise.resolve();
@@ -101,13 +103,19 @@
     toolbar.className = 'api-connection-toolbar flex w-full flex-col gap-2 rounded-xl border border-slate-700 bg-slate-800 p-3 shadow-sm';
     toolbar.innerHTML = `
       <div class="min-w-[170px] flex-1">
-        <label class="mb-1 block text-[10px] font-bold uppercase tracking-wide text-slate-300">Voyage</label>
+        <label for="apiShipSelect" class="mb-1 block text-[10px] font-bold uppercase tracking-wide text-slate-300">Kapal ${PAGE_CODE}</label>
+        <select id="apiShipSelect" class="w-full min-w-0 rounded-lg border border-slate-600 bg-slate-900 px-3 py-2.5 text-xs font-semibold text-white focus:border-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-400/30">
+          <option value="">Memuat kapal...</option>
+        </select>
+      </div>
+      <div class="min-w-[170px] flex-1">
+        <label for="apiVoyageSelect" class="mb-1 block text-[10px] font-bold uppercase tracking-wide text-slate-300">Voyage ${PAGE_CODE}</label>
         <select id="apiVoyageSelect" class="w-full min-w-0 rounded-lg border border-slate-600 bg-slate-900 px-3 py-2.5 text-xs font-semibold text-white focus:border-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-400/30">
           <option value="">Memuat voyage...</option>
         </select>
       </div>
       <div class="min-w-[170px] flex-1">
-        <label class="mb-1 block text-[10px] font-bold uppercase tracking-wide text-slate-300">Stowage Plan</label>
+        <label for="apiPlanSelect" class="mb-1 block text-[10px] font-bold uppercase tracking-wide text-slate-300">Stowage Plan ${PAGE_CODE}</label>
         <select id="apiPlanSelect" class="w-full min-w-0 rounded-lg border border-slate-600 bg-slate-900 px-3 py-2.5 text-xs font-semibold text-white focus:border-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-400/30" disabled>
           <option value="">Pilih voyage</option>
         </select>
@@ -123,8 +131,23 @@
       const sidebar = document.getElementById('appSidebar');
       (sidebar || document.body).prepend(toolbar);
     }
+    document.getElementById('apiShipSelect').addEventListener('change', async (e) => {
+      activeShipId = Number(e.target.value) || null;
+      activeVoyageId = null;
+      activePlanId = null;
+      records = [];
+      if (typeof render === 'function') render(false);
+      if (typeof updateSummary === 'function') updateSummary();
+      try {
+        await loadVoyages();
+        if (activeVoyageId) await loadPlansForVoyage();
+      } catch (err) {
+        setApiStatus(`Gagal memuat kapal ${PAGE_CODE}: ${err.message}`, true);
+      }
+    });
     document.getElementById('apiVoyageSelect').addEventListener('change', async (e) => {
       activeVoyageId = Number(e.target.value) || null;
+      activePlanId = null;
       await loadPlansForVoyage();
     });
     document.getElementById('apiPlanSelect').addEventListener('change', async (e) => {
@@ -137,8 +160,7 @@
     // Tidak menampilkan teks "Menghubungkan..." yang menetap di antarmuka.
     if (isError) {
       console.error('[Laravel API]', message);
-      // Tampilkan error singkat di dock supaya kegagalan update ukuran
-      // (misal size_ft tidak masuk $fillable) tidak terlihat seperti sukses.
+      // Tampilkan error singkat di dock agar kegagalan update tidak terlihat seperti sukses.
       const dockStatus = document.getElementById('availableDbStatus');
       if (dockStatus) dockStatus.textContent = `Error API: ${String(message).slice(0, 90)}`;
     }
@@ -202,6 +224,7 @@
   window.refreshAllLaravelData = async function () {
     if (typeof showContainerSkeleton === 'function') showContainerSkeleton();
     try {
+      await loadShips();
       await loadVoyages();
       if (activeVoyageId) await loadPlansForVoyage();
       await loadContainerPool();
@@ -244,17 +267,68 @@
     }
   };
 
+  async function loadShips() {
+    const body = await apiRequest('/ships');
+    const ships = unwrap(body);
+    const select = document.getElementById('apiShipSelect');
+    select.replaceChildren(...ships.map((ship) => new Option(
+      `${ship.name}${ship.code ? ` · ${ship.code}` : ''}`,
+      String(ship.id)
+    )));
+    if (!ships.length) {
+      select.add(new Option('Belum ada kapal', ''));
+      select.disabled = true;
+      activeShipId = null;
+      return ships;
+    }
+
+    select.disabled = false;
+    const previous = activeShipId && ships.some((ship) => Number(ship.id) === Number(activeShipId));
+    const currentName = document.getElementById('shipName')?.value.trim().toUpperCase();
+    const matchingName = ships.find((ship) => String(ship.name || '').trim().toUpperCase() === currentName);
+    activeShipId = previous
+      ? Number(activeShipId)
+      : Number((matchingName || ships[0]).id);
+    select.value = String(activeShipId);
+    return ships;
+  }
+
   async function loadVoyages() {
-    const body = await apiRequest('/voyages');
-    const voyages = unwrap(body);
     const select = document.getElementById('apiVoyageSelect');
-    select.innerHTML = voyages.length
-      ? voyages.map(v => `<option value="${v.id}">${v.voyage_no} · ${v.loading_port || '-'} → ${v.destination_port || '-'}</option>`).join('')
-      : '<option value="">Belum ada voyage</option>';
+    const planSelect = document.getElementById('apiPlanSelect');
+    if (!activeShipId) {
+      select.replaceChildren(new Option('Pilih kapal terlebih dahulu', ''));
+      select.disabled = true;
+      planSelect.replaceChildren(new Option('Pilih kapal terlebih dahulu', ''));
+      planSelect.disabled = true;
+      activeVoyageId = null;
+      activePlanId = null;
+      records = [];
+      if (typeof render === 'function') render(false);
+      if (typeof updateSummary === 'function') updateSummary();
+      return [];
+    }
+
+    const body = await apiRequest(`/voyages?ship_id=${encodeURIComponent(activeShipId)}`);
+    const voyages = unwrap(body);
+    select.replaceChildren(...voyages.map((voyage) => new Option(
+      `${voyage.voyage_no} · ${voyage.loading_port || '-'} → ${voyage.destination_port || '-'}`,
+      String(voyage.id)
+    )));
     if (!voyages.length) {
+      select.add(new Option('Belum ada voyage untuk kapal ini', ''));
+      select.disabled = true;
+      planSelect.replaceChildren(new Option('Pilih voyage terlebih dahulu', ''));
+      planSelect.disabled = true;
+      activeVoyageId = null;
+      activePlanId = null;
+      records = [];
+      if (typeof render === 'function') render(false);
+      if (typeof updateSummary === 'function') updateSummary();
       setApiStatus('Belum ada voyage di database. Buat voyage terlebih dahulu lewat API.', true);
       return voyages;
     }
+    select.disabled = false;
     const previous = activeVoyageId && voyages.some(v => Number(v.id) === Number(activeVoyageId));
     activeVoyageId = previous ? Number(activeVoyageId) : Number(voyages[0].id);
     select.value = String(activeVoyageId);
@@ -430,12 +504,15 @@
         );
       }
 
-      // Edit 20 FT ↔ 21 FT: perbarui master container agar tidak kembali ke
-      // ukuran lama saat posisi diambil ulang dari Laravel.
-      if (currentFt !== desiredFt) {
+      // Update the master container so edited values survive a reload from Laravel.
+      const currentType = String(known.type || 'DC').toUpperCase();
+      const desiredType = String(record.type || 'DC').toUpperCase();
+      if (currentFt !== desiredFt || currentType !== desiredType) {
+        const updates = { container_type: desiredType };
+        if (currentFt !== desiredFt) updates.size_ft = desiredFt;
         const updated = await apiRequest(`/containers/${known.id}`, {
           method: 'PUT',
-          body: JSON.stringify({ size_ft: desiredFt })
+          body: JSON.stringify(updates)
         });
         const mapped = mapApiContainer(updated.data || updated);
         const savedFt = sizeFtFromLabel(mapped.feet || mapped.size);
@@ -443,6 +520,13 @@
           throw new Error(
             `Laravel mengembalikan ${savedFt} FT untuk ${record.number}, padahal dikirim ${desiredFt} FT. ` +
             'Periksa $fillable size_ft dan validasi size_ft di ContainerController.'
+          );
+        }
+        const savedType = String(mapped.type || 'DC').toUpperCase();
+        if (savedType !== desiredType) {
+          throw new Error(
+            `Laravel mengembalikan type ${savedType} untuk ${record.number}, padahal dikirim ${desiredType}. ` +
+            'Periksa $fillable container_type dan validasi ContainerController.'
           );
         }
         const idx = databaseRows.findIndex((row) => Number(row.id) === Number(mapped.id));
@@ -600,8 +684,9 @@
     await Promise.all([
       runLoader('kontainer', loadContainerPool),
       runLoader('voyage dan plan', async () => {
+        await loadShips();
         await loadVoyages();
-        await loadPlansForVoyage();
+        if (activeVoyageId) await loadPlansForVoyage();
       })
     ]);
   }

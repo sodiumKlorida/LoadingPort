@@ -17,6 +17,10 @@ function getDraggedSpec() {
     return null;
 }
 
+function getBayScrollContainer() {
+    return document.getElementById(`tier${window.activeTier || 1}-content`) || $('bays');
+}
+
 function applyDragVisualHighlights(spec) {
     document.querySelectorAll('.slot-card').forEach((card) => {
         const b = card.dataset.bay;
@@ -139,7 +143,7 @@ function startBayAutoScrollLoop() {
             autoScrollRaf = null;
             return;
         }
-        const baysEl = $('bays');
+        const baysEl = getBayScrollContainer();
         if (baysEl) {
             releaseProgrammaticScrollLock();
             baysEl.scrollTop += autoScrollVelocity;
@@ -158,7 +162,7 @@ function stopBayAutoScroll() {
 }
 
 function updateBayAutoScrollFromClientX(clientY) {
-    const baysEl = $('bays');
+    const baysEl = getBayScrollContainer();
     if (!baysEl || !draggedItem) {
         stopBayAutoScroll();
         return;

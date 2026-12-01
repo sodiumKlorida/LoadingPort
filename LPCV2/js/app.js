@@ -11,7 +11,8 @@ $('bays').addEventListener('pointerdown', releaseProgrammaticScrollLock, { passi
 $('bays').addEventListener('touchstart', releaseProgrammaticScrollLock, { passive: true });
 
 let scrollTicking = false;
-$('bays').addEventListener(
+const bayScrollHost = $('tier-view-host') || $('bays');
+bayScrollHost.addEventListener(
     'scroll',
     () => {
         if (isProgrammaticScroll) {
@@ -29,7 +30,7 @@ $('bays').addEventListener(
             });
         }
     },
-    { passive: true }
+    { passive: true, capture: true }
 );
 
 $('search').addEventListener('input', () => handleContainerSearch(true));
