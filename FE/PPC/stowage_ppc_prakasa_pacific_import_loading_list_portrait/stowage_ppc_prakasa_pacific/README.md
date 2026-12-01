@@ -4,6 +4,8 @@
 
 Seluruh data (voyage, master kontainer, stowage plan, dan posisi Bay) disimpan di database Laravel/MySQL. Tidak ada layanan sheet eksternal, cache lokal, atau penyimpanan browser yang dipakai sebagai sumber data.
 
+Setiap plan memiliki loading list sendiri. Plan baru selalu kosong; kontainer hanya muncul setelah pengguna mengimpor loading list.
+
 ```text
 index.html (PPC / LPC, hosting statis)
   -> http://127.0.0.1:8000/api            (default saat dibuka lokal/Docker)

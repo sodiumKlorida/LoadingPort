@@ -18,14 +18,16 @@
   let activeVoyageId = Number(pageParams.get('voyageId')) || null;
   let activeShipId = Number(pageParams.get('shipId')) || null;
   let activePlanId = Number(pageParams.get('planId')) || null;
+  let poolLoadToken = 0;
+  let planLoadToken = 0;
   let saveTimer = null;
   let saveQueue = Promise.resolve();
   let loadingPlan = false;
   let apiContainersByNumber = new Map();
-  const planContainersPath = (suffix = '') => {
-    if (!activePlanId) throw new Error('Plan aktif belum tersedia.');
+  const planContainersPath = (suffix = '', planId = activePlanId) => {
+    if (!planId) throw new Error('Plan aktif belum tersedia.');
     const separator = suffix.includes('?') ? '&' : '?';
-    return `/plans/${activePlanId}/containers${suffix}${separator}application_code=${PAGE_CODE}`;
+    return `/plans/${planId}/containers${suffix}${separator}application_code=${PAGE_CODE}`;
   };
 
   // Polling sinkronisasi antar user. Route yang dipakai tetap GET /plans/{plan}/positions.
@@ -150,9 +152,7 @@
       activeShipId = Number(e.target.value) || null;
       activeVoyageId = null;
       activePlanId = null;
-      records = [];
-      if (typeof render === 'function') render(false);
-      if (typeof updateSummary === 'function') updateSummary();
+      clearPlanContainerState();
       try {
         await loadVoyages();
         if (activeVoyageId) await loadPlansForVoyage();
@@ -163,12 +163,29 @@
     document.getElementById('apiVoyageSelect').addEventListener('change', async (e) => {
       activeVoyageId = Number(e.target.value) || null;
       activePlanId = null;
+      clearPlanContainerState();
       await loadPlansForVoyage();
     });
     document.getElementById('apiPlanSelect').addEventListener('change', async (e) => {
       activePlanId = Number(e.target.value) || null;
+      clearPlanContainerState();
       if (activePlanId) await loadActivePlan();
     });
+  }
+
+  function clearPlanContainerState() {
+    poolLoadToken += 1;
+    planLoadToken += 1;
+    loadingPlan = false;
+    localDirty = false;
+    window.apiContainerLoadError = null;
+    records = [];
+    databaseRows = [];
+    apiContainersByNumber.clear();
+    lastPlanSignature = null;
+    if (typeof render === 'function') render(false);
+    if (typeof updateSummary === 'function') updateSummary();
+    if (typeof renderAvailableContainerCards === 'function') renderAvailableContainerCards();
   }
 
   function setApiStatus(message, isError = false) {
@@ -203,18 +220,35 @@
   }
 
   async function loadContainerPool() {
+    const planId = activePlanId;
+    if (!planId) {
+      clearPlanContainerState();
+      return databaseRows;
+    }
+
+    const requestToken = ++poolLoadToken;
+    window.apiContainerLoadError = null;
     // Ambil seluruh halaman paginator Laravel, bukan hanya halaman pertama.
     let page = 1;
     let lastPage = 1;
     const rows = [];
-    do {
-      const body = await apiRequest(planContainersPath(`?per_page=500&page=${page}`));
-      const pageRows = unwrap(body);
-      rows.push(...pageRows.map(mapApiContainer));
-      const paginator = body?.data && !Array.isArray(body.data) ? body.data : body;
-      lastPage = Math.max(1, Number(paginator?.last_page || paginator?.meta?.last_page || 1));
-      page += 1;
-    } while (page <= lastPage && page <= 100);
+    try {
+      do {
+        const body = await apiRequest(planContainersPath(`?per_page=500&page=${page}`, planId));
+        const pageRows = unwrap(body);
+        rows.push(...pageRows.map(mapApiContainer));
+        const paginator = body?.data && !Array.isArray(body.data) ? body.data : body;
+        lastPage = Math.max(1, Number(paginator?.last_page || paginator?.meta?.last_page || 1));
+        page += 1;
+      } while (page <= lastPage && page <= 100);
+    } catch (err) {
+      if (requestToken === poolLoadToken && planId === activePlanId) {
+        window.apiContainerLoadError = err.message;
+      }
+      throw err;
+    }
+
+    if (requestToken !== poolLoadToken || planId !== activePlanId) return [];
 
     // Deduplicate by database ID, then by normalized container number.
     const byNumber = new Map();
@@ -244,7 +278,6 @@
       await loadShips();
       await loadVoyages();
       if (activeVoyageId) await loadPlansForVoyage();
-      await loadContainerPool();
     } finally {
       if (typeof hideContainerSkeleton === 'function') hideContainerSkeleton();
     }
@@ -296,6 +329,9 @@
       select.add(new Option('Belum ada kapal', ''));
       select.disabled = true;
       activeShipId = null;
+      activeVoyageId = null;
+      activePlanId = null;
+      clearPlanContainerState();
       return ships;
     }
 
@@ -321,9 +357,7 @@
       planSelect.disabled = true;
       activeVoyageId = null;
       activePlanId = null;
-      records = [];
-      if (typeof render === 'function') render(false);
-      if (typeof updateSummary === 'function') updateSummary();
+      clearPlanContainerState();
       return [];
     }
 
@@ -340,9 +374,7 @@
       planSelect.disabled = true;
       activeVoyageId = null;
       activePlanId = null;
-      records = [];
-      if (typeof render === 'function') render(false);
-      if (typeof updateSummary === 'function') updateSummary();
+      clearPlanContainerState();
       setApiStatus('Belum ada voyage di database. Buat voyage terlebih dahulu lewat API.', true);
       return voyages;
     }
@@ -383,7 +415,9 @@
       select.innerHTML = plans.map(p => `<option value="${p.id}">${p.plan_name} · v${p.version_no} · ${p.status}</option>`).join('');
       const match = activePlanId && plans.some(p => Number(p.id) === Number(activePlanId));
       const preferred = plans.find(p => /ppc/i.test(String(p.plan_name || '')));
-      activePlanId = match ? Number(activePlanId) : Number((preferred || plans[0]).id);
+      const nextPlanId = match ? Number(activePlanId) : Number((preferred || plans[0]).id);
+      if (nextPlanId !== activePlanId) clearPlanContainerState();
+      activePlanId = nextPlanId;
       select.value = String(activePlanId);
       select.disabled = false;
       await loadActivePlan();
@@ -485,11 +519,20 @@
   }
 
   async function loadActivePlan() {
-    if (!activePlanId || loadingPlan) return;
+    if (!activePlanId) {
+      clearPlanContainerState();
+      return;
+    }
+
+    const planId = activePlanId;
+    const requestToken = ++planLoadToken;
     loadingPlan = true;
-    setApiStatus('Mengambil posisi stowage dari database...');
+    setApiStatus('Mengambil kontainer dan posisi dari database...');
     try {
-      const body = await apiRequest(`/plans/${activePlanId}/positions?application_code=${PAGE_CODE}`);
+      await loadContainerPool();
+      if (requestToken !== planLoadToken || planId !== activePlanId) return;
+      const body = await apiRequest(`/plans/${planId}/positions?application_code=${PAGE_CODE}`);
+      if (requestToken !== planLoadToken || planId !== activePlanId) return;
       const positions = body.data?.positions || [];
       lastPlanSignature = getPlanSignature(body, positions);
       localDirty = false;
@@ -499,9 +542,9 @@
       if (typeof renderAvailableContainerCards === 'function') renderAvailableContainerCards();
       setApiStatus(`Terhubung · Voyage ${activeVoyageId} · Plan ${activePlanId} · ${records.length} posisi`);
     } catch (err) {
-      setApiStatus(`Gagal memuat posisi: ${err.message}`, true);
+      setApiStatus(`Gagal memuat plan: ${err.message}`, true);
     } finally {
-      loadingPlan = false;
+      if (requestToken === planLoadToken) loadingPlan = false;
     }
   }
 
@@ -704,8 +747,6 @@
       if (requestedBase) url.searchParams.set('apiBase', requestedBase);
       link.href = url.href;
     });
-    // Kontainer tidak bergantung pada voyage/plan, jadi diambil bersamaan.
-    // Rantai voyage -> plan -> posisi tetap berurutan karena bergantung pada ID.
     const runLoader = async (label, loader) => {
       try {
         return await loader();
@@ -714,14 +755,12 @@
         return null;
       }
     };
-    await Promise.all([
-      runLoader('kontainer', loadContainerPool),
-      runLoader('voyage dan plan', async () => {
-        await loadShips();
-        await loadVoyages();
-        if (activeVoyageId) await loadPlansForVoyage();
-      })
-    ]);
+    await runLoader('voyage dan plan', async () => {
+      await loadShips();
+      await loadVoyages();
+      if (activeVoyageId) await loadPlansForVoyage();
+      else clearPlanContainerState();
+    });
   }
 
   // Initialize immediately so the legacy window-load handlers use the API loader.

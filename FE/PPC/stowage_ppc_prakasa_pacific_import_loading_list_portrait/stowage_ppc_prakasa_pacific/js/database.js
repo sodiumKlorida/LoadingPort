@@ -15,7 +15,7 @@ async function ensureSidebarDatabaseLoaded(forceRefresh = false) {
         await loadDatabase(forceRefresh);
         mergeImportedContainersIntoPool();
         if (statusEl && databaseRows.length === 0) {
-            statusEl.textContent = 'Data container belum dapat dimuat / database kosong. Periksa koneksi Laravel API.';
+            statusEl.textContent = 'Belum ada kontainer pada plan ini. Import loading list untuk mulai.';
         }
     } finally {
         if (typeof hideContainerSkeleton === 'function') hideContainerSkeleton();
@@ -33,6 +33,16 @@ function renderAvailableContainerCards() {
     if (!cardsEl) return;
     // Skeleton sedang aktif: placeholder tidak boleh ditimpa data lama.
     if (cardsEl.dataset.skeleton === '1') return;
+
+    if (window.apiContainerLoadError) {
+        if (statusEl) statusEl.textContent = `API gagal: ${window.apiContainerLoadError}`;
+        cardsEl.innerHTML = `
+            <div class="rounded-xl border border-dashed border-rose-300 bg-rose-50 p-4 text-center text-xs text-rose-700">
+                Gagal memuat kontainer: ${esc(window.apiContainerLoadError)}
+            </div>
+        `;
+        return;
+    }
 
     const loadedNumbers = new Set(
         records.map((r) => String(r.number || '').trim().toUpperCase())
@@ -58,7 +68,9 @@ function renderAvailableContainerCards() {
     });
 
     if (statusEl) {
-        statusEl.textContent = `${availableRows.length} tersedia dari ${databaseRows.length} unit`;
+        statusEl.textContent = databaseRows.length === 0
+            ? 'Belum ada kontainer pada plan ini'
+            : `${availableRows.length} tersedia dari ${databaseRows.length} unit`;
     }
 
     if (sidebarTonnageSort === 'asc' || sidebarTonnageSort === 'desc') {
@@ -75,7 +87,7 @@ function renderAvailableContainerCards() {
     if (filteredRows.length === 0) {
         cardsEl.innerHTML = `
             <div class="rounded-xl border border-dashed border-slate-300 bg-white p-4 text-center text-xs text-slate-500">
-                ${databaseRows.length === 0 ? 'Data kontainer belum dapat dimuat atau database kosong. Periksa koneksi Laravel API.' : 'Tidak ada kontainer tersedia yang cocok.'}
+                ${databaseRows.length === 0 ? 'Belum ada kontainer pada plan ini. Import loading list untuk mulai.' : 'Tidak ada kontainer tersedia yang cocok.'}
             </div>
         `;
         return;
