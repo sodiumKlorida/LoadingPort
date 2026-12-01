@@ -131,6 +131,7 @@ function openSlot(b, s) {
     $('fSlot').value = slotVal;
     $('fNumber').value = r?.number || '';
     $('fType').value = r?.type || 'DC';
+    $('containerTypeField').classList.toggle('hidden', !r);
     $('fFeet').value = r?.size || '20 FT';
 
     $('fWeight').value = r?.weight ?? '';
@@ -209,7 +210,7 @@ function filterDatabase() {
             ? filtered
                 .map(
                     (r) =>
-                        `<option value="${r.index}">${esc(r.number)} · ${esc(r.loadingPort)} → ${esc(r.port)} · ${esc(formatTon(r.weight))} ton · ${esc(r.type || 'DC')} (${esc(r.feet)})</option>`
+                        `<option value="${r.index}">${esc(r.number)} · ${esc(r.loadingPort)} → ${esc(r.port)} · ${esc(formatTon(r.weight))} ton (${esc(r.feet)})</option>`
                 )
                 .join('')
             : '<option value="">Tidak ada data yang cocok</option>';
@@ -239,6 +240,7 @@ function selectDatabaseRecord() {
     $('fType').value = r.type || 'DC';
     $('fFeet').value = normalizeSizeLabel(r.feet || r.size);
     $('fType').value = r.type || 'DC';
+    $('containerTypeField').classList.add('hidden');
 
     setSourceTabUI('man');
     $('databasePanel').classList.add('hidden');

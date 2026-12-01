@@ -132,7 +132,7 @@ function slotCardHTML(b, s, isDashed = false) {
       <!-- Center Container Number -->
       <div class="relative flex flex-1 flex-col items-center justify-center px-2 py-1.5 text-center print:px-0.5 print:py-1">
         ${hasRecord
-      ? `<span class="whitespace-nowrap font-mono text-sm font-black tracking-tight text-slate-900 print:leading-tight">${esc(r.number)}</span><span class="mt-0.5 rounded bg-slate-200 px-1.5 py-0.5 text-[9px] font-extrabold text-slate-800 print:hidden">${esc(r.type || 'DC')}</span>`
+      ? `<span class="whitespace-nowrap font-mono text-sm font-black tracking-tight text-slate-900 print:leading-tight">${esc(r.number)}</span>`
       : isBlocked
         ? `<span class="relative z-10 rounded bg-amber-100/90 px-1.5 py-0.5 whitespace-nowrap font-mono text-xs font-black tracking-tight text-amber-950 print:leading-tight">${esc(blocker.number)}</span>`
         : `<span class="whitespace-nowrap text-xs font-semibold text-slate-400 group-hover:text-sky-600 print:hidden">Nomor Container</span>`
@@ -155,7 +155,7 @@ function slotCardHTML(b, s, isDashed = false) {
         : `<span class="select-none text-transparent">&nbsp;</span>`
     }
       </div>
-        ${isBlocked ? `<svg class="pointer-events-none absolute inset-0 z-50 h-full w-full text-black print:hidden" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        ${isBlocked ? `<svg class="pointer-events-none absolute inset-0 z-50 h-full w-full text-black print:block" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           <path d="M 10 10 L 90 90 M 90 10 L 10 90" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round"/>
         </svg>` : ''}
     </div>
