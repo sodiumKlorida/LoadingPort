@@ -7,6 +7,11 @@
     const index = (typeof BAY_IDS !== 'undefined' ? BAY_IDS : []).findIndex((bay) => String(bay) === String(key));
     return index >= 0 ? index : (typeof BAY_IDS !== 'undefined' ? BAY_IDS.length : 99);
   };
+  const landscapeBayOrder = (key) => {
+    const order = ['AH', 1, 3, 5, 7, 9, 11, 13];
+    const index = order.findIndex((bay) => String(bay) === String(key));
+    return index >= 0 ? index : order.length;
+  };
 
   // Semua panel memakai utility cetak yang sama. Tinggi cell dikunci supaya
   // Bay 13 / AFTER HATCH tidak gepeng hanya karena jumlah barisnya lebih sedikit.
@@ -55,7 +60,9 @@
 
     document.getElementById('printPages')?.remove();
     const panels = Array.from(source.querySelectorAll('.bay-panel'))
-      .sort((a, b) => bayOrder(bayKey(a)) - bayOrder(bayKey(b)));
+      .sort((a, b) => landscape
+        ? landscapeBayOrder(bayKey(a)) - landscapeBayOrder(bayKey(b))
+        : bayOrder(bayKey(a)) - bayOrder(bayKey(b)));
     if (!panels.length) return;
 
     // Bay termasuk "AH" dipetakan sebagai string, bukan Number().

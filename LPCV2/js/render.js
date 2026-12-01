@@ -125,7 +125,7 @@ function slotCardHTML(b, s, isDashed = false) {
       class="slot-card group relative isolate flex h-full min-h-[92px] md:min-h-[66px] lg:min-h-[98px] min-w-[120px] md:min-w-[100px] lg:min-w-[128px] flex-col justify-between overflow-hidden rounded-xl md:rounded-lg lg:rounded-xl border transition duration-150 print:min-h-[34px] print:min-w-0 print:rounded-md print:border-slate-800 print:shadow-none ${cursorClass} ${cardSurface} ${isDashed && hasRecord ? 'border-2 border-dashed' : ''} ${dimClass}">
       ${isBlocked
       ? `<span class="absolute inset-0 z-50 flex items-center justify-center pointer-events-none" aria-hidden="true">
-                  <svg class="h-full w-full text-amber-900" viewBox="0 0 100 100" preserveAspectRatio="none">
+                  <svg class="h-full w-full text-black" viewBox="0 0 100 100" preserveAspectRatio="none">
                     <path d="M 10 10 L 90 90 M 90 10 L 10 90" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="10" />
                   </svg>
                 </span>`
