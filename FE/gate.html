@@ -19,6 +19,10 @@
             border: 0;
             padding: 0;
         }
+
+        .date-filter-input[data-empty="true"]::-webkit-datetime-edit {
+            color: transparent;
+        }
     </style>
 </head>
 
@@ -53,13 +57,21 @@
                 </div>
                 <div>
                     <label for="dateFrom" class="sr-only">Tanggal stowage dari</label>
-                    <input id="dateFrom" type="date" aria-label="Tanggal stowage dari"
-                        class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200">
+                    <div class="relative">
+                        <input id="dateFrom" type="date" aria-label="Tanggal stowage dari" data-empty="true"
+                            class="date-filter-input w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200">
+                        <span data-date-placeholder aria-hidden="true"
+                            class="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 bg-white pr-1 text-sm text-slate-400">dd/mm/yyyy</span>
+                    </div>
                 </div>
                 <div>
                     <label for="dateTo" class="sr-only">Tanggal stowage sampai</label>
-                    <input id="dateTo" type="date" aria-label="Tanggal stowage sampai"
-                        class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200">
+                    <div class="relative">
+                        <input id="dateTo" type="date" aria-label="Tanggal stowage sampai" data-empty="true"
+                            class="date-filter-input w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200">
+                        <span data-date-placeholder aria-hidden="true"
+                            class="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 bg-white pr-1 text-sm text-slate-400">dd/mm/yyyy</span>
+                    </div>
                 </div>
                 <button id="resetFilters" type="button"
                     class="col-span-2 rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 md:col-span-1">Reset</button>

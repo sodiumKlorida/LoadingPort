@@ -31,7 +31,7 @@
 </head>
 
 <body
-    class="h-dvh min-h-0 bg-slate-100 font-sans text-slate-900 antialiased selection:bg-sky-200 selection:text-sky-900 md:h-screen md:overflow-hidden print:h-auto print:min-h-0 print:overflow-visible print:bg-white">
+    class="h-dvh min-h-0 bg-slate-100 font-sans text-slate-900 antialiased selection:bg-sky-200 selection:text-sky-900 md:h-dvh md:overflow-hidden print:h-auto print:min-h-0 print:overflow-visible print:bg-white">
     <div id="mobileAccessPrompt"
         class="fixed inset-0 z-[120] flex items-center justify-center overscroll-contain bg-slate-950/70 p-4 backdrop-blur-sm [touch-action:none] md:hidden print:hidden"
         role="dialog" aria-modal="true" aria-labelledby="mobileAccessTitle">
@@ -101,7 +101,7 @@
 
     <!-- Main App Shell: Left Sidebar + Right Workspace -->
     <div id="appRoot"
-        class="mx-auto flex min-h-dvh w-full max-w-[1920px] flex-col md:h-screen md:min-h-0 md:flex-row md:overflow-hidden print:hidden">
+        class="mx-auto flex min-h-dvh w-full max-w-[1920px] flex-col md:h-dvh md:min-h-0 md:flex-row md:overflow-hidden print:hidden">
         <!-- Backdrop for Mobile/Tablet Drawer Sidebar -->
         <div id="sidebarBackdrop"
             class="fixed inset-0 z-30 hidden bg-slate-950/60 backdrop-blur-sm xl:hidden print:hidden">
@@ -109,7 +109,7 @@
 
         <!-- Left Control Sidebar (Tablet drawer overlay agar Bay full width; Desktop xl: static sidebar) -->
         <aside id="appSidebar"
-            class="fixed inset-y-0 left-0 z-40 flex w-72 sm:w-80 shrink-0 -translate-x-full flex-col gap-3.5 overflow-y-auto border-r border-slate-200 bg-slate-100 p-3.5 lg:p-4 transition-transform duration-200 xl:static xl:h-screen xl:translate-x-0 print:hidden">
+            class="fixed inset-y-0 left-0 z-40 flex w-72 sm:w-80 shrink-0 -translate-x-full flex-col gap-3.5 overflow-y-auto border-r border-slate-200 bg-slate-100 p-3.5 lg:p-4 transition-transform duration-200 xl:static xl:h-dvh xl:translate-x-0 print:hidden">
 
             <!-- VIEW 1: MAIN MENU -->
             <div id="sidebarMainMenu" class="flex flex-1 flex-col gap-3.5">
@@ -293,7 +293,7 @@
 
         <!-- Right Workspace Content (Prioritaskan area Bay pada Tablet & Desktop) -->
         <main id="mainWorkspace"
-            class="relative flex h-[calc(100dvh-56px)] min-w-0 flex-1 flex-col gap-2.5 overflow-hidden p-2.5 sm:p-3 lg:p-4 md:h-screen print:block print:h-auto print:overflow-visible print:p-0">
+            class="relative flex h-[calc(100dvh-56px)] min-w-0 flex-1 flex-col gap-2.5 overflow-hidden p-2.5 sm:p-3 lg:p-4 md:h-dvh print:block print:h-auto print:overflow-visible print:p-0">
             <nav id="bayNavButtons" class="hidden" aria-hidden="true"></nav>
 
             <!-- Fixed container dock: search, filter, status and drag list -->

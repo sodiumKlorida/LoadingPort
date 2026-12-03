@@ -32,6 +32,10 @@ function formatHalfWeight(weightVal) {
   return Number.isInteger(half) ? String(half) : half.toFixed(2).replace(/\.?0+$/, '');
 }
 
+function containerPreviewHTML(size) {
+  return `<span class="container-3d-preview container-cell-preview" data-container-size="${esc(normalizeSizeLabel(size))}" data-container-view="cell" aria-hidden="true"></span>`;
+}
+
 function slotCardHTML(b, s, isDashed = false) {
   const r = records.find((x) => String(x.bay) === String(b) && Number(x.slot) === Number(s));
   const blocker = !r ? getBlockingRecord(b, s) : null;
@@ -137,11 +141,11 @@ function slotCardHTML(b, s, isDashed = false) {
       </div>
 
       <!-- Center Container Number -->
-      <div class="relative flex flex-1 flex-col items-center justify-center px-2 py-1.5 text-center print:px-0.5 print:py-1">
+      <div class="relative flex flex-1 flex-col items-center justify-center px-2 py-1 text-center print:px-0.5 print:py-1">
         ${hasRecord
-      ? `<span class="whitespace-nowrap font-mono text-sm font-black tracking-tight text-slate-900 print:break-all print:whitespace-normal print:text-[6px] print:leading-tight">${esc(r.number)}</span>`
+      ? `${containerPreviewHTML(r.size)}<span class="relative z-10 -mt-1 max-w-full truncate rounded bg-white/85 px-1 font-mono text-[9px] font-black tracking-tight text-slate-900 md:text-[10px] print:break-all print:whitespace-normal print:text-[6px] print:leading-tight">${esc(r.number)}</span>`
       : isBlocked
-        ? `<span class="relative z-10 rounded bg-amber-100/90 px-1.5 py-0.5 whitespace-nowrap font-mono text-xs font-black tracking-tight text-amber-950 print:break-all print:whitespace-normal print:text-[6px] print:leading-tight">${esc(blocker.number)}</span>`
+        ? `${containerPreviewHTML(blocker.size || '40 FT')}<span class="relative z-10 -mt-1 max-w-full truncate rounded bg-amber-100/90 px-1 font-mono text-[9px] font-black tracking-tight text-amber-950 md:text-[10px] print:break-all print:whitespace-normal print:text-[6px] print:leading-tight">${esc(blocker.number)}</span>`
         : `<span class="whitespace-nowrap text-xs font-semibold text-slate-400 group-hover:text-sky-600 print:hidden">Nomor Container</span>`
     }
       </div>

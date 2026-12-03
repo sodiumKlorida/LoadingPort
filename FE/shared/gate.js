@@ -63,6 +63,12 @@
     $('resultSummary').textContent = message;
   }
 
+  function syncDatePlaceholder(input) {
+    const hasValue = Boolean(input.value);
+    input.dataset.empty = String(!hasValue);
+    input.parentElement.querySelector('[data-date-placeholder]').hidden = hasValue;
+  }
+
   function formatDate(value) {
     if (!value) return '—';
     const date = new Date(value);
@@ -265,11 +271,22 @@
     $('nextPage').addEventListener('click', () => loadPlans(state.page + 1));
     $('resetFilters').addEventListener('click', () => {
       $('planSearch').value = '';
-      $('dateFrom').value = '';
-      $('dateTo').value = '';
+      ['dateFrom', 'dateTo'].forEach((id) => {
+        const input = $(id);
+        input.value = '';
+        syncDatePlaceholder(input);
+      });
       loadPlans(1);
     });
-    ['dateFrom', 'dateTo'].forEach((id) => $(id).addEventListener('change', () => loadPlans(1)));
+    ['dateFrom', 'dateTo'].forEach((id) => {
+      const input = $(id);
+      syncDatePlaceholder(input);
+      input.addEventListener('input', () => syncDatePlaceholder(input));
+      input.addEventListener('change', () => {
+        syncDatePlaceholder(input);
+        loadPlans(1);
+      });
+    });
     $('planSearch').addEventListener('input', () => {
       clearTimeout(state.searchTimer);
       state.searchTimer = setTimeout(() => loadPlans(1), 250);

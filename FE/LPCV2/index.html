@@ -12,6 +12,67 @@
     <!-- Penguncian kertas cetak: preview tidak berantakan saat dialog browser
          default ke Letter atau margin yang lebih besar dari A4. -->
     <style>
+        .container-3d-preview {
+            display: block;
+            position: relative;
+            flex: none;
+            background-color: transparent;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-size: contain;
+            filter: drop-shadow(0 3px 2px rgb(15 23 42 / 18%));
+            --container-color: #168bc1;
+            --container-highlight: #67c8ed;
+            --container-shadow: #075985;
+        }
+
+        .container-3d-preview::before {
+            position: absolute;
+            inset: 8% 2% 12%;
+            content: "";
+            background:
+                repeating-linear-gradient(90deg, transparent 0 5px, rgb(255 255 255 / 28%) 5px 6px),
+                linear-gradient(155deg, var(--container-highlight), var(--container-color) 48%, var(--container-shadow));
+            clip-path: polygon(8% 0, 100% 0, 100% 78%, 92% 100%, 0 100%, 0 18%);
+        }
+
+        .container-3d-preview[data-container-size="21 FT"] {
+            --container-color: #8054c7;
+            --container-highlight: #c4a4f5;
+            --container-shadow: #55329b;
+        }
+
+        .container-3d-preview[data-container-size="40 FT"] {
+            --container-color: #d89518;
+            --container-highlight: #f5ca69;
+            --container-shadow: #95600a;
+        }
+
+        .container-3d-preview[data-sprite-ready="true"]::before {
+            display: none;
+        }
+
+        .container-list-preview {
+            width: 68px;
+            height: 46px;
+        }
+
+        .container-cell-preview {
+            position: absolute;
+            inset: 0;
+            width: auto;
+            height: auto;
+            background-size: 100% 100%;
+            filter: none;
+            opacity: 1;
+        }
+
+        @media print {
+            .container-3d-preview {
+                display: none !important;
+            }
+        }
+
         @page {
             size: A4 portrait;
             margin: 8mm;
@@ -40,7 +101,7 @@
     </div>
     <!-- Tailwind safelist untuk skeleton loading yang dibuat dari JS. -->
     <div
-        class="hidden min-w-[165px] basis-[220px] max-w-[240px] min-h-11 min-h-[300px] animate-pulse bg-slate-100 bg-slate-200 bg-white h-2.5 h-3 h-4 h-14 w-9 w-10 w-20 w-24 grid-cols-2 grid-cols-4 gap-2 gap-3 rounded rounded-lg rounded-xl rounded-2xl border-2 border-slate-200 p-2 p-3 shadow-sm text-xs font-black tracking-widest text-slate-300 uppercase print:text-[36px]">
+        class="hidden min-w-[165px] min-w-[205px] basis-[220px] basis-[240px] max-w-[240px] max-w-[270px] min-h-11 min-h-[58px] min-h-[300px] animate-pulse bg-slate-100 bg-slate-200 bg-white h-2.5 h-3 h-4 h-14 w-9 w-10 w-20 w-24 grid-cols-2 grid-cols-4 gap-2 gap-3 rounded rounded-lg rounded-xl rounded-2xl border-2 border-slate-200 p-2 p-3 shadow-sm text-xs font-black tracking-widest text-slate-300 uppercase print:text-[36px]">
     </div>
     <!-- Mobile Top Header (hanya < 768px) -->
     <header
@@ -558,6 +619,7 @@
     <script defer src="js/app.js?v=unified-20261129"></script>
     <script defer src="js/api-bridge.js?v=sidebar-cleanup-20261201"></script>
     <script defer src="js/print-layout.js?v=lpcv2-portrait-print-20261201"></script>
+    <script type="module" src="js/container-3d.js?v=lpcv2-cell-fit-2-20261203"></script>
 </body>
 
 </html>

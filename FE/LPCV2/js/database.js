@@ -112,14 +112,17 @@ function renderAvailableContainerCards() {
             return `
             <div draggable="true" data-pool-index="${r.index}"
                 title="Seret (drag) kartu kontainer ini ke slot Bay"
-                class="pool-container-card flex min-h-11 min-w-[165px] max-w-[240px] basis-[220px] shrink-0 cursor-grab flex-col justify-center rounded-lg border px-2 py-1.5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md active:cursor-grabbing ${cardBorder}">
-                <div class="flex items-center justify-between gap-2">
-                    <span class="font-mono text-xs font-black tracking-tight text-slate-900">${esc(r.number)}</span>
-                    <span class="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-extrabold ${badgeStyle}">${sizeLabel}</span>
-                </div>
-                <div class="mt-1.5 flex items-center justify-between text-[11px] font-bold text-slate-700">
-                    <span>${esc(r.loadingPort || $('stowageLoadingPort')?.value || '—')} &rarr; ${esc(r.port || $('stowageDestinationPort')?.value || '—')}</span>
-                    <span class="font-extrabold text-slate-900">${esc(formatTon(r.weight))} TON</span>
+                class="pool-container-card flex min-h-[58px] min-w-[205px] max-w-[270px] basis-[240px] shrink-0 cursor-grab items-center gap-2 rounded-lg border px-2 py-1.5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md active:cursor-grabbing ${cardBorder}">
+                <span class="container-3d-preview container-list-preview" data-container-size="${esc(sizeLabel)}" aria-hidden="true"></span>
+                <div class="min-w-0 flex-1">
+                    <div class="flex items-center justify-between gap-1.5">
+                        <span class="truncate font-mono text-xs font-black tracking-tight text-slate-900">${esc(r.number)}</span>
+                        <span class="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-extrabold ${badgeStyle}">${sizeLabel}</span>
+                    </div>
+                    <div class="mt-1 flex items-center justify-between gap-1 text-[10px] font-bold text-slate-700">
+                        <span class="min-w-0 truncate">${esc(r.loadingPort || $('stowageLoadingPort')?.value || '—')} &rarr; ${esc(r.port || $('stowageDestinationPort')?.value || '—')}</span>
+                        <span class="shrink-0 font-extrabold text-slate-900">${esc(formatTon(r.weight))} TON</span>
+                    </div>
                 </div>
             </div>
             `;
