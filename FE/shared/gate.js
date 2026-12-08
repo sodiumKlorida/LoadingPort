@@ -57,6 +57,38 @@
     status.className = `text-sm ${isError ? 'text-rose-700' : 'text-slate-600'}`;
   }
 
+  function showToast(message, type = 'success') {
+    let host = $('gateToastHost');
+    if (!host) {
+      host = document.createElement('div');
+      host.id = 'gateToastHost';
+      host.className = 'pointer-events-none fixed right-4 top-4 z-[500] flex w-[min(92vw,360px)] flex-col gap-2 print:hidden';
+      document.body.appendChild(host);
+    }
+
+    const palette = type === 'error'
+      ? { wrap: 'border-rose-200 bg-rose-50 text-rose-900', dot: 'bg-rose-600' }
+      : { wrap: 'border-emerald-200 bg-emerald-50 text-emerald-900', dot: 'bg-emerald-600' };
+
+    const toast = document.createElement('div');
+    toast.className = `pointer-events-auto flex translate-x-4 items-start gap-3 rounded-xl border px-4 py-3 text-sm font-semibold opacity-0 shadow-lg transition duration-300 ease-out ${palette.wrap}`;
+    toast.setAttribute('role', type === 'error' ? 'alert' : 'status');
+    toast.innerHTML = `
+      <span class="mt-1 h-2.5 w-2.5 shrink-0 rounded-full ${palette.dot}"></span>
+      <p class="min-w-0 flex-1 leading-snug">${escapeHtml(message)}</p>
+      <button type="button" aria-label="Tutup notifikasi" class="-mr-1 -mt-1 rounded-lg px-1.5 py-0.5 text-lg leading-none opacity-60 transition hover:opacity-100">×</button>
+    `;
+    host.appendChild(toast);
+    requestAnimationFrame(() => toast.classList.remove('translate-x-4', 'opacity-0'));
+
+    const dismiss = () => {
+      toast.classList.add('translate-x-4', 'opacity-0');
+      setTimeout(() => toast.remove(), 300);
+    };
+    toast.querySelector('button')?.addEventListener('click', dismiss);
+    setTimeout(dismiss, 4500);
+  }
+
   function showEmpty(message) {
     $('plansList').innerHTML = `<div class="rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">${escapeHtml(message)}</div>`;
     $('pagination').classList.add('hidden');
@@ -253,11 +285,14 @@
 
   async function deletePlan(plan) {
     if (!confirm(`Hapus plan "${plan.plan_name}" versi ${plan.version_no}? Posisi dan snapshot plan ini juga akan dihapus.`)) return;
+    const planLabel = `Plan "${plan.plan_name}" v${plan.version_no}`;
     try {
       await apiRequest(`/plans/${plan.id}?application_code=${appCode}`, { method: 'DELETE' });
       await loadPlans(state.page);
+      showToast(`${planLabel} berhasil dihapus.`);
     } catch (error) {
       setStatus(error.message, true);
+      showToast(`Gagal menghapus ${planLabel}: ${error.message}`, 'error');
     }
   }
 
