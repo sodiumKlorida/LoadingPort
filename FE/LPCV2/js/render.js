@@ -370,7 +370,7 @@ function renderTierViews() {
     host.innerHTML = CARGO_HOLD_GROUPS.map((group) => `
       <section class="cargo-hold-group flex shrink-0 flex-col gap-2 rounded-2xl border-2 border-slate-300 bg-slate-50 p-3">
         <h2 class="text-xs font-black tracking-widest text-slate-900">${group.label} · TIER ${String(tierIndex * 2).padStart(2, '0')}</h2>
-        <div class="grid grid-cols-1 gap-2 2xl:grid-cols-2">
+        <div class="grid grid-cols-1 gap-2">
           ${group.bays.map((bay) => renderTierBayCard(bay, tierIndex)).join('')}
         </div>
       </section>
