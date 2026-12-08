@@ -104,6 +104,13 @@
   };
 
   const normalizeNo = (value) => String(value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const normalizeWeightForApi = (value) => {
+    const text = String(value ?? '').trim().replace(',', '.');
+    if (text === '') return null;
+    const number = Number(text);
+    return Number.isFinite(number) ? number : null;
+  };
+  const normalizePortForApi = (value) => String(value ?? '').trim().toUpperCase();
 
   // Pemetaan khusus layout PPC -> skema Laravel yang sama dengan LPC.
   // AFTER HATCH disimpan sebagai bay 99; Tier 84/82 disimpan sebagai 10/8.
@@ -551,8 +558,12 @@
   async function ensureContainerId(record) {
     const key = normalizeNo(record.number);
     const desiredFt = sizeFtFromLabel(record.size);
-    const known = apiContainersByNumber.get(key)
-      || databaseRows.find((row) => Number(row.id) === Number(record.containerId));
+    // Utamakan ID yang sudah dipegang record: nomor kontainer bisa saja baru
+    // diubah di form, sehingga pencarian berdasarkan nomor tidak menemukannya.
+    const knownById = record.containerId != null
+      ? databaseRows.find((row) => Number(row.id) === Number(record.containerId))
+      : null;
+    const known = knownById || apiContainersByNumber.get(key);
 
     if (known) {
       const currentFt = sizeFtFromLabel(known.feet || known.size);
@@ -569,12 +580,34 @@
         );
       }
 
-      // Update the master container so edited values survive a reload from Laravel.
+      // Semua field master yang bisa diedit ikut di-PUT. Sebelumnya hanya
+      // type/ukuran yang dikirim, sehingga edit nomor, berat, dan pelabuhan
+      // muncul lagi sebagai data lama setelah plan dimuat ulang.
+      const updates = {};
       const currentType = String(known.type || 'DC').toUpperCase();
       const desiredType = String(record.type || 'DC').toUpperCase();
-      if (currentFt !== desiredFt || currentType !== desiredType) {
-        const updates = { container_type: desiredType };
-        if (currentFt !== desiredFt) updates.size_ft = desiredFt;
+      const desiredNumber = String(record.number || '').trim().toUpperCase();
+      const currentWeight = normalizeWeightForApi(known.weight);
+      const desiredWeight = normalizeWeightForApi(record.weight);
+      const currentLoadingPort = normalizePortForApi(known.loadingPort);
+      const desiredLoadingPort = normalizePortForApi(record.loadingPort);
+      const currentDestinationPort = normalizePortForApi(known.destinationPort || known.port);
+      const desiredDestinationPort = normalizePortForApi(record.port || record.destinationPort);
+
+      if (currentType !== desiredType) updates.container_type = desiredType;
+      if (currentFt !== desiredFt) updates.size_ft = desiredFt;
+      if (desiredNumber && normalizeNo(known.number) !== key) {
+        updates.container_no = desiredNumber;
+      }
+      if (currentWeight !== desiredWeight) updates.weight_ton = desiredWeight;
+      if (currentLoadingPort !== desiredLoadingPort) {
+        updates.loading_port = desiredLoadingPort || null;
+      }
+      if (currentDestinationPort !== desiredDestinationPort) {
+        updates.destination_port = desiredDestinationPort || null;
+      }
+
+      if (Object.keys(updates).length > 0) {
         const updated = await apiRequest(planContainersPath(`/${known.id}`), {
           method: 'PUT',
           body: JSON.stringify(updates)
@@ -594,9 +627,26 @@
             'Periksa $fillable container_type dan validasi ContainerController.'
           );
         }
+        if (desiredNumber && normalizeNo(mapped.number) !== key) {
+          throw new Error(
+            `Laravel mengembalikan nomor ${mapped.number} untuk ${desiredNumber}. ` +
+            'Periksa $fillable container_no dan validasi ContainerController.'
+          );
+        }
         const idx = databaseRows.findIndex((row) => Number(row.id) === Number(mapped.id));
         if (idx >= 0) databaseRows[idx] = { ...databaseRows[idx], ...mapped };
+        const oldKey = normalizeNo(known.number);
+        if (oldKey && oldKey !== key) apiContainersByNumber.delete(oldKey);
         apiContainersByNumber.set(key, { ...known, ...mapped });
+        record.number = mapped.number;
+        record.size = mapped.feet;
+        record.type = mapped.type;
+        record.weight = mapped.weight;
+        record.loadingPort = mapped.loadingPort;
+        record.destinationPort = mapped.destinationPort;
+        record.port = mapped.port;
+        record.containerId = Number(mapped.id);
+        return Number(mapped.id);
       }
       record.containerId = Number(known.id);
       return Number(known.id);

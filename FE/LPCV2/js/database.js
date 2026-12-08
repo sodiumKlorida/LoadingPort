@@ -1,4 +1,52 @@
 // =========================================================================
+// OVERLAY PROGRESS IMPORT LOADING LIST
+// =========================================================================
+let importProgressOverlay = null;
+
+function ensureImportProgressOverlay() {
+    if (importProgressOverlay?.isConnected) return importProgressOverlay;
+
+    const overlay = document.createElement('div');
+    overlay.id = 'importProgressOverlay';
+    overlay.className = 'fixed inset-0 z-[300] hidden items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm print:hidden';
+    overlay.setAttribute('role', 'status');
+    overlay.setAttribute('aria-live', 'polite');
+    overlay.innerHTML = `
+        <div class="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-xl">
+            <div class="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-sky-100 border-t-sky-600"></div>
+            <h3 class="mt-4 text-base font-extrabold text-slate-900">Import Loading List</h3>
+            <p data-import-progress-text class="mt-1 text-sm text-slate-600">Membaca file Excel...</p>
+            <p class="mt-3 text-xs text-slate-400">Jangan tutup halaman ini sampai proses selesai.</p>
+        </div>`;
+    document.body.appendChild(overlay);
+    importProgressOverlay = overlay;
+    return overlay;
+}
+
+function showImportProgress(message) {
+    const overlay = ensureImportProgressOverlay();
+    const text = overlay.querySelector('[data-import-progress-text]');
+    if (text) text.textContent = message || 'Memproses file Excel...';
+    overlay.classList.remove('hidden');
+    overlay.classList.add('flex');
+    document.body.setAttribute('aria-busy', 'true');
+}
+
+function updateImportProgress(message) {
+    const overlay = ensureImportProgressOverlay();
+    const text = overlay.querySelector('[data-import-progress-text]');
+    if (text) text.textContent = message || 'Memproses file Excel...';
+    if (overlay.classList.contains('hidden')) showImportProgress(message);
+}
+
+function hideImportProgress() {
+    if (!importProgressOverlay) return;
+    importProgressOverlay.classList.add('hidden');
+    importProgressOverlay.classList.remove('flex');
+    document.body.removeAttribute('aria-busy');
+}
+
+// =========================================================================
 // LIST CONTAINER TERSEDIA DI SIDEBAR (DRAGGABLE KE SLOT BAY)
 // =========================================================================
 async function ensureSidebarDatabaseLoaded(forceRefresh = false) {
@@ -253,7 +301,9 @@ async function importLoadingList(file) {
     if (!window.XLSX) throw new Error('Library pembaca Excel belum termuat. Periksa koneksi lalu muat ulang.');
     if (!window.StowageAPI?.importContainers) throw new Error('Endpoint import Laravel belum tersedia. Muat ulang halaman.');
 
+    showImportProgress('Membaca file Excel...');
     const wb = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: false });
+    updateImportProgress('Memvalidasi sheet dan baris kontainer...');
     const sheetName = findImportSheet(wb);
     if (!sheetName) throw new Error('Sheet berisi NO CONTAINER tidak ditemukan pada file Excel.');
     const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, defval: '', raw: true });
@@ -315,11 +365,14 @@ async function importLoadingList(file) {
         throw new Error(`Tidak ada kontainer valid. Sheet: ${sheetName}; header di baris ${headerIndex + 1}; baris non-kontainer: ${ignoredNonContainer}; ukuran tidak terbaca: ${invalidSize}.`);
     }
 
+    hideImportProgress();
     const preview = `Preview Import Loading List\nSheet: ${sheetName}\nKontainer valid: ${containers.length}\nBaris non-kontainer: ${ignoredNonContainer}\nUkuran tidak valid/kosong: ${invalidSize}\n\nLanjutkan simpan ke database Laravel?`;
     if (!window.confirm(preview)) return { cancelled: true, total: containers.length };
 
+    showImportProgress(`Menyimpan ${containers.length} kontainer ke database...`);
     const result = await window.StowageAPI.importContainers(containers);
     const counts = result.data || {};
+    updateImportProgress('Menyegarkan daftar kontainer...');
     try {
         await window.loadDatabaseFromLaravel(true);
     } catch (err) {
@@ -341,6 +394,7 @@ $('importContainerFile')?.addEventListener('change', async (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
     if (typeof showContainerSkeleton === 'function') showContainerSkeleton();
+    showImportProgress('Membaca file Excel...');
     try {
         const result = await importLoadingList(file);
         if (result.cancelled) return;
@@ -349,6 +403,7 @@ $('importContainerFile')?.addEventListener('change', async (event) => {
         alert(`Import gagal: ${error.message}`);
         console.error('[Import Loading List]', error);
     } finally {
+        hideImportProgress();
         if (typeof hideContainerSkeleton === 'function') hideContainerSkeleton();
         event.target.value = '';
     }

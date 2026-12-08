@@ -29,6 +29,21 @@ docker compose ps
 - MySQL: `localhost:3306`, database `stowage_db`
 - Schema awal: `database/schema.sql` (dipakai hanya saat volume MySQL pertama kali dibuat)
 
+Hanya tabel domain yang dibuat: `ships`, `voyages`, `stowage_plans`, `containers`, `stowage_positions`, `stowage_snapshots`, dan `migrations`. Tabel bawaan Laravel untuk login (`users`, `password_reset_tokens`, `sessions`), cache, dan queue sudah dihapus karena aplikasi tidak memakai fitur tersebut.
+
+### Tunnel publik (ngrok di Docker)
+
+Tidak perlu memasang ngrok di komputer host. Cukup isi authtoken sekali di `server_stowage/.env`, lalu jalankan lewat Docker Desktop:
+
+```sh
+# NGROK_AUTHTOKEN=...  (ambil dari dashboard ngrok)
+# NGROK_DOMAIN=wrench-regular-glitzy.ngrok-free.dev (opsional)
+docker compose up -d
+```
+
+- URL publik: `https://wrench-regular-glitzy.ngrok-free.dev`
+- Dashboard tunnel lokal: `http://localhost:4040`
+
 Pastikan bind mount `laravel_app` pointing ke folder `server_stowage` yang aktif. Periksa dengan:
 
 ```sh
@@ -61,7 +76,8 @@ docker inspect laravel_app --format '{{json .Mounts}}'
 4. Header yang dikenali: `NO CONTAINER`, `TONASE`/`WEIGHT`/`BERAT`, `DESCRIPTION`, `SEAL`, `20'`/`20 FT`, `21 FT`, `40'`/`40 HC`/`40 FT`, `SIZE`/`FEET`, dan `REMARKS`.
 5. Nomor kontainer dinormalisasi ke format ISO (`4 huruf + 7 angka`). Baris bukan kontainer dan baris tanpa ukuran dihitung dan dilaporkan, bukan menggagalkan seluruh import.
 6. Setelah konfirmasi preview, data dikirim ke endpoint import plan aktif. Nomor duplikat dalam plan yang sama dilewati; nomor yang sama tetap dapat digunakan pada plan lain.
-7. Daftar kontainer dimuat ulang otomatis dari Laravel setelah import.
+7. Selama file dibaca, divalidasi, dikirim, dan daftar dimuat ulang, layar menampilkan overlay progress dengan status bertahap agar proses import tidak terlihat menggantung.
+8. Daftar kontainer dimuat ulang otomatis dari Laravel setelah import.
 
 ## Perilaku aplikasi
 
