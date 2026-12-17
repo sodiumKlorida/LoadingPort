@@ -353,7 +353,8 @@ function submitContainer(e) {
         port: normalizePort(port),
         loadingPort: normalizePort(loadingPort),
         weight,
-        mov: old?.mov ?? 1
+        mov: old?.mov ?? 1,
+        placedAt: old?.placedAt || new Date().toISOString()
     };
 
     if (old) {
@@ -363,7 +364,7 @@ function submitContainer(e) {
     }
 
     try {
-        save();
+        saveNow();
         closeModal();
         handleContainerSearch(false);
     } catch (err) {
@@ -376,7 +377,7 @@ function deleteRecord() {
     const id = $('recordId').value;
     if (id && confirm('Hapus data kontainer ini?')) {
         records = records.filter((r) => r.id !== id);
-        save();
+        saveNow();
         closeModal();
         handleContainerSearch(false);
     }

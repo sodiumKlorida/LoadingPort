@@ -232,7 +232,8 @@ $('bays').addEventListener('drop', (e) => {
                     bay: targetBay,
                     slot: targetSlot,
                     cellNo: getCellNo(targetBay, targetSlot),
-                    dir40: item.size === '40 FT' ? evalRes.dir40 : null
+                    dir40: item.size === '40 FT' ? evalRes.dir40 : null,
+                    placedAt: new Date().toISOString()
                 };
             }
             if (item.id === targetRec.id) {
@@ -241,13 +242,14 @@ $('bays').addEventListener('drop', (e) => {
                     bay: originBay,
                     slot: originSlot,
                     cellNo: getCellNo(originBay, originSlot),
-                    dir40: item.size === '40 FT' ? evalRes.swapOccDir40 : null
+                    dir40: item.size === '40 FT' ? evalRes.swapOccDir40 : null,
+                    placedAt: new Date().toISOString()
                 };
             }
             return item;
         });
 
-        save();
+        saveNow();
         handleContainerSearch(false);
         requestAnimationFrame(() => {
             const originElAfter = $(`cell-${originBay}-${originSlot}`);
@@ -274,7 +276,8 @@ $('bays').addEventListener('drop', (e) => {
                 bay: targetBay,
                 slot: targetSlot,
                 cellNo: getCellNo(targetBay, targetSlot),
-                dir40: item.size === '40 FT' ? evalRes.dir40 : null
+                dir40: item.size === '40 FT' ? evalRes.dir40 : null,
+                placedAt: new Date().toISOString()
             };
         });
     } else if (currentDrag.source === 'pool') {
@@ -299,12 +302,13 @@ $('bays').addEventListener('drop', (e) => {
             loadingPort: normalizePort(c.loadingPort),
             weight: c.weight,
             type: c.type || 'DC',
-            mov: 1
+            mov: 1,
+            placedAt: new Date().toISOString()
         };
         records.push(newItem);
     }
 
-    save();
+    saveNow();
     handleContainerSearch(false);
 });
 

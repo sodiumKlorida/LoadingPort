@@ -465,7 +465,8 @@
       destinationPort: String(c.destination_port || c.destinationPort || c.port || ''),
       loadingPort: String(c.loading_port || c.loadingPort || ''),
       weight: String(c.weight_ton ?? c.weight ?? ''),
-      mov: Number(p.mov || 1)
+      mov: Number(p.mov || 1),
+      placedAt: p.placed_at || p.created_at || null
     };
   }
 
@@ -709,7 +710,8 @@
           row_no: rowNo,
           tier,
           dir40: record.size === '40 FT' ? (record.dir40 || null) : null,
-          mov: Number(record.mov || 1)
+          mov: Number(record.mov || 1),
+          placed_at: record.placedAt || null
         });
       }
       // Master bisa berubah ukuran (20 FT ↔ 21 FT) saat loop di atas.
@@ -772,6 +774,29 @@
   window.resetImportedContainers = window.resetAllContainers;
 
   // Replace local-only save with a debounced API save. UI remains responsive while saving.
+  function queuePersistNow() {
+    saveQueue = saveQueue.then(persistPositionsNow).catch(err => {
+      setApiStatus(`Gagal menyimpan ke API: ${err.message}`, true);
+      // Izinkan polling mengambil kembali kondisi kanonis dari database.
+      localDirty = false;
+    });
+    return saveQueue;
+  }
+
+  // Simpan segera untuk aksi peletakan/edit agar tidak hilang saat halaman di-refresh.
+  window.saveNow = function() {
+    if (typeof updateHeaderMeta === 'function') updateHeaderMeta();
+    if (typeof updateStowageContext === 'function') updateStowageContext();
+    if (typeof updateSummary === 'function') updateSummary();
+    if (typeof renderAvailableContainerCards === 'function') renderAvailableContainerCards();
+    localDirty = true;
+    if (saveTimer) {
+      clearTimeout(saveTimer);
+      saveTimer = null;
+    }
+    return queuePersistNow();
+  };
+
   window.save = function() {
     if (typeof updateHeaderMeta === 'function') updateHeaderMeta();
     if (typeof updateStowageContext === 'function') updateStowageContext();
@@ -781,11 +806,7 @@
     if (saveTimer) clearTimeout(saveTimer);
     saveTimer = setTimeout(() => {
       saveTimer = null;
-      saveQueue = saveQueue.then(persistPositionsNow).catch(err => {
-        setApiStatus(`Gagal menyimpan ke API: ${err.message}`, true);
-        // Izinkan polling mengambil kembali kondisi kanonis dari database.
-        localDirty = false;
-      });
+      queuePersistNow();
     }, 650);
   };
 

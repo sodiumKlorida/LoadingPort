@@ -339,7 +339,7 @@
         .map((p) => {
           const container = p.container || {};
           return {
-            time: formatTime(p.created_at || p.updated_at),
+            time: formatTime(p.placed_at || p.created_at || p.updated_at),
             stowage_location: String(p.cell_no || ''),
             kode_container: String(container.container_no || ''),
             size: container.size_ft ?? '',
