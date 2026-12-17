@@ -155,6 +155,7 @@
             <button type="button" data-action="preview" data-id="${Number(plan.id)}" class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold hover:bg-slate-50">Monitoring</button>
             <button type="button" data-action="edit" data-id="${Number(plan.id)}" class="rounded-lg border border-sky-300 px-3 py-2 text-xs font-bold text-sky-800 hover:bg-sky-50">Edit</button>
             <a href="${escapeHtml(appUrl(plan))}" class="rounded-lg bg-sky-700 px-3 py-2 text-xs font-bold text-white hover:bg-sky-800">Buka plan</a>
+            <button type="button" data-action="export-baplie" data-id="${Number(plan.id)}" class="rounded-lg border border-emerald-200 px-3 py-2 text-xs font-bold text-emerald-800 hover:bg-emerald-50">Export Baplie</button>
             <button type="button" data-action="delete" data-id="${Number(plan.id)}" class="rounded-lg border border-rose-200 px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-50">Hapus</button>
           </div>
         </article>
@@ -283,6 +284,106 @@
     }
   }
 
+  function formatTime(value) {
+    if (!value) return '';
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) {
+      const match = String(value).match(/(\d{2}):(\d{2})/);
+      return match ? `${match[1]}:${match[2]}` : '';
+    }
+    const hh = String(date.getHours()).padStart(2, '0');
+    const mm = String(date.getMinutes()).padStart(2, '0');
+    return `${hh}:${mm}`;
+  }
+
+  function formatWeight(value) {
+    if (value === null || value === undefined || value === '') return '';
+    const raw = String(value).trim().replace(',', '.');
+    if (raw === '') return '';
+    const n = Number(raw);
+    if (!Number.isFinite(n)) return String(value).trim();
+    return parseFloat(n.toFixed(3));
+  }
+
+  function safeFileName(value) {
+    return String(value || 'export')
+      .trim()
+      .replace(/[\\/:*?"<>|]+/g, '-')
+      .replace(/\s+/g, '_')
+      .slice(0, 120) || 'export';
+  }
+
+  async function exportBaplie(plan) {
+    if (typeof XLSX === 'undefined') {
+      showToast('Library Excel belum siap. Muat ulang halaman lalu coba lagi.', 'error');
+      return;
+    }
+
+    const planLabel = `"${plan.plan_name || plan.voyage?.voyage_no || 'Plan'}" v${plan.version_no || '-'}`;
+    setStatus(`Menyiapkan export BAPLIE untuk ${planLabel}...`);
+    try {
+      const response = await apiRequest(`/plans/${plan.id}/positions?application_code=${encodeURIComponent(appCode)}`);
+      const data = response.data || {};
+      const voyage = data.voyage || plan.voyage || {};
+      const positions = Array.isArray(data.positions) ? data.positions : [];
+
+      const rows = positions
+        .slice()
+        .sort((a, b) => {
+          const bay = Number(a.bay || 0) - Number(b.bay || 0);
+          if (bay !== 0) return bay;
+          const slot = Number(a.slot || 0) - Number(b.slot || 0);
+          if (slot !== 0) return slot;
+          return Number(a.id || 0) - Number(b.id || 0);
+        })
+        .map((p) => {
+          const container = p.container || {};
+          return {
+            time: formatTime(p.created_at || p.updated_at),
+            stowage_location: String(p.cell_no || ''),
+            kode_container: String(container.container_no || ''),
+            size: container.size_ft ?? '',
+            type: String(container.container_type || ''),
+            weight: formatWeight(container.weight_ton)
+          };
+        });
+
+      const headerRows = [
+        ['Tanggal Kegiatan', voyage.stowage_date || ''],
+        ['Kode Voyage', voyage.voyage_no || plan.plan_name || ''],
+        ['Nama Kapal', (voyage.ship && voyage.ship.name) || ''],
+        [],
+        ['TIME', 'STOWAGE LOCATION', 'KODE CONTAINER', 'SIZE', 'TYPE', 'WEIGHT (TON)']
+      ];
+      const dataRows = rows.map((r) => [r.time, r.stowage_location, r.kode_container, r.size, r.type, r.weight]);
+      const aoa = headerRows.concat(dataRows.length ? dataRows : [['', '', '', '', '', '']]);
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      ws['!cols'] = [
+        { wch: 10 }, { wch: 18 }, { wch: 18 }, { wch: 8 }, { wch: 10 }, { wch: 14 }
+      ];
+      ws['!merges'] = [
+        { s: { r: 0, c: 1 }, e: { r: 0, c: 5 } },
+        { s: { r: 1, c: 1 }, e: { r: 1, c: 5 } },
+        { s: { r: 2, c: 1 }, e: { r: 2, c: 5 } }
+      ];
+
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'BAPLIE');
+
+      const voyageNo = safeFileName(voyage.voyage_no || plan.plan_name || `plan-${plan.id}`);
+      const datePart = safeFileName(voyage.stowage_date || new Date().toISOString().slice(0, 10));
+      const fileName = `BAPLIE_${appCode}_${voyageNo}_${datePart}.xlsx`;
+      XLSX.writeFile(wb, fileName);
+
+      showToast(`Export BAPLIE berhasil: ${fileName}`);
+      setStatus('');
+    } catch (error) {
+      console.error('Failed to export BAPLIE:', error);
+      showToast(`Gagal export BAPLIE ${planLabel}: ${error.message}`, 'error');
+      setStatus(`Gagal export BAPLIE: ${error.message}`, true);
+    }
+  }
+
   async function deletePlan(plan) {
     if (!confirm(`Hapus plan "${plan.plan_name}" versi ${plan.version_no}? Posisi dan snapshot plan ini juga akan dihapus.`)) return;
     const planLabel = `Plan "${plan.plan_name}" v${plan.version_no}`;
@@ -295,7 +396,6 @@
       showToast(`Gagal menghapus ${planLabel}: ${error.message}`, 'error');
     }
   }
-
   function bindEvents() {
     $('newPlanButton').addEventListener('click', () => openPlanDialog());
     $('planForm').addEventListener('submit', savePlan);
@@ -333,6 +433,7 @@
       if (!plan) return;
       if (button.dataset.action === 'preview') openPreview(plan);
       if (button.dataset.action === 'edit') openPlanDialog(plan);
+      if (button.dataset.action === 'export-baplie') exportBaplie(plan);
       if (button.dataset.action === 'delete') deletePlan(plan);
     });
   }
