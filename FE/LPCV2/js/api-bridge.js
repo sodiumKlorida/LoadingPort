@@ -76,6 +76,7 @@
           loading_port: container.loadingPort || null,
           destination_port: container.destinationPort || container.port || null,
           description: container.description || null,
+          commodity: container.commodity || null,
           seal_no: container.seal || null,
           remarks: container.remarks || null,
           source: 'IMPORT'
@@ -92,6 +93,7 @@
         loading_port: container.loadingPort || null,
         destination_port: container.destinationPort || container.port || null,
         description: container.description || null,
+        commodity: container.commodity || null,
         seal_no: container.seal || null,
         remarks: container.remarks || null
       }));
@@ -209,6 +211,7 @@
       destinationPort: String(c.destination_port || c.destinationPort || c.port || ''),
       port: String(c.destination_port || c.destinationPort || c.port || ''),
       description: c.description || '',
+      commodity: c.commodity || '',
       seal: c.seal_no || '',
       remarks: c.remarks || '',
       source: c.source || 'API'
@@ -451,6 +454,8 @@
       destinationPort: String(c.destination_port || c.destinationPort || c.port || ''),
       loadingPort: String(c.loading_port || c.loadingPort || ''),
       weight: String(c.weight_ton ?? c.weight ?? ''),
+      description: String(c.description ?? ''),
+      commodity: String(c.commodity ?? ''),
       mov: Number(p.mov || 1),
       placedAt: p.placed_at || p.created_at || null
     };
@@ -580,6 +585,8 @@
       const desiredLoadingPort = normalizePortForApi(record.loadingPort);
       const currentDestinationPort = normalizePortForApi(known.destinationPort || known.port);
       const desiredDestinationPort = normalizePortForApi(record.port || record.destinationPort);
+      const currentCommodity = String(known.commodity || '').trim().toUpperCase();
+      const desiredCommodity = String(record.commodity ?? '').trim().toUpperCase();
 
       if (currentType !== desiredType) updates.container_type = desiredType;
       if (currentFt !== desiredFt) updates.size_ft = desiredFt;
@@ -592,6 +599,9 @@
       }
       if (currentDestinationPort !== desiredDestinationPort) {
         updates.destination_port = desiredDestinationPort || null;
+      }
+      if (currentCommodity !== desiredCommodity) {
+        updates.commodity = desiredCommodity || null;
       }
 
       if (Object.keys(updates).length > 0) {

@@ -135,6 +135,8 @@ function openSlot(b, s) {
     $('fFeet').value = r?.size || '20 FT';
 
     $('fWeight').value = r?.weight ?? '';
+    const commodityEl = $('fCommodity');
+    if (commodityEl) commodityEl.value = r?.commodity || '';
 
     $('modalBadge').textContent = `${bayLabel(bayVal)} · CELL ${getCellNo(bayVal, slotVal)}`;
     $('modalTitle').textContent = r ? 'Edit Data Kontainer' : `Isi Kontainer (${getCellNo(bayVal, slotVal)})`;
@@ -235,6 +237,8 @@ function selectDatabaseRecord() {
 
     selectedDatabaseRow = r;
     $('fNumber').value = r.number;
+    const commodityEl = $('fCommodity');
+    if (commodityEl) commodityEl.value = '';
 
     $('fWeight').value = r.weight;
     $('fType').value = r.type || 'DC';
@@ -263,6 +267,7 @@ function submitContainer(e) {
     const weight = $('fWeight').value;
     const size = $('fFeet').value;
     const type = $('fType').value;
+    const commodity = ($('fCommodity')?.value || '').trim().toUpperCase();
 
     if (
         (bay !== 'AH' && !BAY_IDS.includes(bay)) ||
@@ -353,6 +358,7 @@ function submitContainer(e) {
         port: normalizePort(port),
         loadingPort: normalizePort(loadingPort),
         weight,
+        commodity,
         mov: old?.mov ?? 1,
         placedAt: old?.placedAt || new Date().toISOString()
     };

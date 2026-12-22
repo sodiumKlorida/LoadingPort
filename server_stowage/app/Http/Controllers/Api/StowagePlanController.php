@@ -10,6 +10,7 @@ use App\Models\Voyage;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -291,6 +292,11 @@ class StowagePlanController extends Controller
                 'integer',
                 'min:1',
             ],
+
+            'positions.*.placed_at' => [
+                'nullable',
+                'date',
+            ],
         ]);
 
         $positions = $validated['positions'];
@@ -342,9 +348,25 @@ class StowagePlanController extends Controller
                 $lockedPlan->positions()->delete();
 
                 // Masukkan posisi terbaru.
+                $previousPlacedAt = [];
+                foreach ($oldPositions as $oldPosition) {
+                    if (! empty($oldPosition['container_id']) && ! empty($oldPosition['created_at'])) {
+                        $previousPlacedAt[(int) $oldPosition['container_id']] = $oldPosition['placed_at'] ?? $oldPosition['created_at'];
+                    }
+                }
+
                 foreach ($positions as $position) {
                     $position['stowage_plan_id'] = $lockedPlan->id;
                     $position['mov'] = $position['mov'] ?? 1;
+                    $containerId = (int) ($position['container_id'] ?? 0);
+                    $placedAt = $position['placed_at'] ?? ($previousPlacedAt[$containerId] ?? null);
+                    unset($position['placed_at']);
+
+                    // Kolom placed_at belum tersedia di semua database lama. Simpan
+                    // waktu peletakan pada created_at posisi agar tidak menggagalkan save.
+                    if ($placedAt) {
+                        $position['created_at'] = Carbon::parse($placedAt);
+                    }
 
                     $lockedPlan->positions()->create($position);
                 }

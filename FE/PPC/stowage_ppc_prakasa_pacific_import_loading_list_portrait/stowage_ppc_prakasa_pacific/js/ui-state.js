@@ -294,10 +294,13 @@ function bayLabel(b) {
 function getCellNo(bay, slot) {
     if (bay === 'AH') {
         const slotNum = Number(slot);
-        return slotNum === 4 ? 'AH482' : slotNum === 3 ? 'AH382' : 'AH' + String(slotNum);
+        const p = CELL_LAYOUT[slotNum] || CELL_LAYOUT[String(slotNum)];
+        if (p) return 'AH' + String(p.row).padStart(2, '0') + String(p.tier).padStart(2, '0');
+        return slotNum === 4 ? 'AH0482' : slotNum === 3 ? 'AH0382' : 'AH' + String(slotNum).padStart(4, '0');
     }
     const p = CELL_LAYOUT[slot];
-    return p ? String(bay) + String(p.row) + String(p.tier) : '—';
+    if (!p) return '------';
+    return String(bay).padStart(2, '0') + String(p.row).padStart(2, '0') + String(p.tier).padStart(2, '0');
 }
 
 function slotsForBay(bay) {

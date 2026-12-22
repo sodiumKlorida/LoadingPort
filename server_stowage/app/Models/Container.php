@@ -15,6 +15,7 @@ class Container extends Model
         'container_type',
         'seal_no',
         'description',
+        'commodity',
         'weight_ton',
         'loading_port',
         'destination_port',

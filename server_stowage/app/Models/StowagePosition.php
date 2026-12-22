@@ -18,6 +18,7 @@ class StowagePosition extends Model
         'tier',
         'dir40',
         'mov',
+        'created_at',
     ];
 
     protected $casts = [
