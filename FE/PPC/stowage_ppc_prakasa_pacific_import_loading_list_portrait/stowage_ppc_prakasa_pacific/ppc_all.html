@@ -1,0 +1,380 @@
+﻿<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>General Plan - Stowage PPC</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @page { size: A4 landscape; margin: 8mm; }
+        @media print {
+            html, body { background: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .no-print { display: none !important; }
+        }
+        .bay-cell { aspect-ratio: 1 / 1; }
+    </style>
+</head>
+<body class="min-h-screen bg-slate-100 p-3 flex flex-col gap-3">
+    <!-- Header -->
+    <header class="border border-slate-300 bg-white rounded-xl px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div class="min-w-0">
+            <p class="text-[11px] font-bold tracking-widest text-sky-700 uppercase">General Plan</p>
+            <h1 class="text-lg sm:text-xl font-extrabold text-slate-900 leading-tight">STOWAGE PLAN CONTAINER PPC</h1>
+            <p id="gpSubtitle" class="text-xs sm:text-sm text-slate-600 mt-0.5">Memuat data...</p>
+        </div>
+        <div class="flex items-center gap-2 no-print">
+            <span id="gpStatus" class="text-[11px] font-semibold text-slate-500">Memuat...</span>
+            <button type="button" id="gpRefreshBtn" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50">Refresh</button>
+            <button type="button" id="gpPrintBtn" class="rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-sky-700">Cetak / PDF</button>
+            <button type="button" id="gpCloseBtn" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50">Tutup</button>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="border border-slate-300 bg-white rounded-xl shadow-sm flex-1 min-h-0 p-3 sm:p-4 overflow-auto">
+        <div class="w-full min-w-[980px]">
+            <div class="flex items-end justify-between gap-4 mb-3">
+                <div>
+                    <p class="text-[10px] font-bold tracking-widest text-slate-500 uppercase">Tampilan penuh plan</p>
+                    <p class="text-xs text-slate-500">Cell terisi ditampilkan sebagai warna saja (tanpa nomor kontainer).</p>
+                </div>
+                <div class="flex items-center gap-3 text-[10px] font-semibold text-slate-600">
+                    <span class="inline-flex items-center gap-1.5"><span class="inline-block h-3 w-3 rounded-sm bg-sky-400 border border-sky-500"></span>20 FT</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="inline-block h-3 w-3 rounded-sm bg-violet-400 border border-violet-500"></span>21 FT</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="inline-block h-3 w-3 rounded-sm bg-amber-400 border border-amber-500"></span>40 FT</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="inline-block h-3 w-3 rounded-sm bg-white border border-slate-400"></span>Kosong</span>
+                </div>
+            </div>
+
+            <!-- Bay grid -->
+            <div id="gpBays" class="flex items-stretch justify-center gap-2">
+                <!-- rendered by JS -->
+            </div>
+        </div>
+    </main>
+
+    <!-- Keterangan / Footer -->
+    <footer class="border border-slate-300 bg-white rounded-xl shadow-sm p-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="space-y-1.5 text-sm text-slate-800">
+                <p class="text-[10px] font-bold tracking-widest text-slate-500 uppercase mb-2">Keterangan</p>
+                <div class="grid grid-cols-[160px_1fr] gap-x-2 gap-y-1">
+                    <span class="text-slate-500">Tanggal</span><span id="gpDate" class="font-semibold text-slate-900">-</span>
+                    <span class="text-slate-500">Kode Voyage</span><span id="gpVoyage" class="font-semibold text-slate-900">-</span>
+                    <span class="text-slate-500">Nama Kapal</span><span id="gpShip" class="font-semibold text-slate-900">-</span>
+                    <span class="text-slate-500">Pelabuhan Awal</span><span id="gpLoadingPort" class="font-semibold text-slate-900">-</span>
+                    <span class="text-slate-500">Pelabuhan Tujuan</span><span id="gpDestinationPort" class="font-semibold text-slate-900">-</span>
+                </div>
+            </div>
+            <div class="space-y-1.5 text-sm text-slate-800">
+                <p class="text-[10px] font-bold tracking-widest text-slate-500 uppercase mb-2">Ringkasan Muatan</p>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    <div class="rounded-lg border border-sky-200 bg-sky-50 px-3 py-2">
+                        <div class="text-[10px] font-semibold text-sky-700 uppercase">Jumlah 20 FT</div>
+                        <div id="gpCount20" class="text-xl font-extrabold text-sky-900">0</div>
+                    </div>
+                    <div class="rounded-lg border border-violet-200 bg-violet-50 px-3 py-2">
+                        <div class="text-[10px] font-semibold text-violet-700 uppercase">Jumlah 21 FT</div>
+                        <div id="gpCount21" class="text-xl font-extrabold text-violet-900">0</div>
+                    </div>
+                    <div class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2">
+                        <div class="text-[10px] font-semibold text-amber-700 uppercase">Jumlah 40 FT</div>
+                        <div id="gpCount40" class="text-xl font-extrabold text-amber-900">0</div>
+                    </div>
+                    <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+                        <div class="text-[10px] font-semibold text-slate-700 uppercase">Total Unit</div>
+                        <div id="gpCountTotal" class="text-xl font-extrabold text-slate-900">0</div>
+                    </div>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-2">* Warna 40 FT tampil pada 2 bay yang terhubung (pasangan depan/belakang) pada slot yang sama.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+    (() => {
+        const REMOTE_API_BASE = 'https://wrench-regular-glitzy.ngrok-free.dev/api';
+        const LOCAL_API_BASE = 'http://127.0.0.1:8000/api';
+        const requestedBase = new URLSearchParams(location.search).get('apiBase');
+        const API_BASE = requestedBase
+            ? requestedBase.replace(/\/+$/, '') + (/\/api$/.test(requestedBase.replace(/\/+$/, '')) ? '' : '/api')
+            : (location.protocol === 'file:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')
+                ? LOCAL_API_BASE
+                : REMOTE_API_BASE;
+        const PAGE_CODE = 'PPC';
+        const params = new URLSearchParams(location.search);
+        const planId = Number(params.get('planId')) || null;
+
+        const BAY_IDS = [13, 11, 9, 7, 5, 3, 1, 'AH'];
+        const ALLOWED_SLOTS = [2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
+        const BAY_SLOTS = { AH: [4, 3], 13: [5, 6, 7, 8] };
+        const CELL_LAYOUT = {
+            2: { row: 2, tier: 84 },
+            3: { row: 1, tier: 84 },
+            5: { row: 4, tier: 82 },
+            6: { row: 2, tier: 82 },
+            7: { row: 1, tier: 82 },
+            8: { row: 3, tier: 82 },
+            9: { row: 4, tier: 4 },
+            10: { row: 2, tier: 4 },
+            11: { row: 1, tier: 4 },
+            12: { row: 3, tier: 4 },
+            13: { row: 4, tier: 2 },
+            14: { row: 2, tier: 2 },
+            15: { row: 1, tier: 2 },
+            16: { row: 3, tier: 2 }
+        };
+
+        const IS_LOCAL_API = /^http:\/\/(127\.0\.0\.1|localhost):8000/.test(API_BASE);
+        const apiRequest = async (path) => {
+            const response = await fetch(`${API_BASE}${path}`, {
+                headers: {
+                    Accept: 'application/json',
+                    ...(IS_LOCAL_API ? {} : { 'ngrok-skip-browser-warning': 'true' })
+                }
+            });
+            const raw = await response.text();
+            let body;
+            try { body = raw ? JSON.parse(raw) : {}; } catch (_) { throw new Error(`Respons API bukan JSON (HTTP ${response.status})`); }
+            if (!response.ok || body.success === false) throw new Error(body.message || `HTTP ${response.status}`);
+            return body;
+        };
+
+        const slotsForBay = (bay) => BAY_SLOTS[bay] || ALLOWED_SLOTS;
+        const fromApiBay = (bay) => Number(bay) === 99 ? 'AH' : Number(bay);
+        const normalizeSize = (v) => {
+            const ft = Number(String(v ?? '').match(/\d+/)?.[0] || 20);
+            if (ft === 40) return '40 FT';
+            if (ft === 21) return '21 FT';
+            return '20 FT';
+        };
+        const bayLabel = (b) => b === 'AH' ? 'AFTER HATCH' : `BAY ${String(b).padStart(2, '0')}`;
+
+        function getPartnerBayFor40Ft(record) {
+            if (!record || record.size !== '40 FT' || record.bay === 'AH') return null;
+            const numBay = Number(record.bay);
+            if (record.dir40 === 'forward') return numBay - 2 >= 1 ? numBay - 2 : null;
+            return numBay + 2 <= 11 ? numBay + 2 : null;
+        }
+
+        function getBlockingRecord(records, bay, slot) {
+            if (bay === 'AH') return null;
+            const numBay = Number(bay);
+            const numSlot = Number(slot);
+            if (numBay < 1 || numBay > 11) return null;
+            return records.find((x) => {
+                if (x.size !== '40 FT' || Number(x.slot) !== numSlot) return false;
+                const partnerBay = getPartnerBayFor40Ft(x);
+                return partnerBay !== null && Number(partnerBay) === numBay;
+            }) || null;
+        }
+
+        function colorClass(size, isBlocked) {
+            if (size === '40 FT') return isBlocked ? 'bg-amber-300 border-amber-500' : 'bg-amber-400 border-amber-500';
+            if (size === '21 FT') return 'bg-violet-400 border-violet-500';
+            return 'bg-sky-400 border-sky-500';
+        }
+
+        function renderBays(records) {
+            const host = document.getElementById('gpBays');
+            host.innerHTML = BAY_IDS.map((b) => renderBay(b, records)).join('');
+        }
+
+        function renderBay(b, records) {
+            const slots = slotsForBay(b);
+            const has = (slot) => slots.includes(slot);
+            const cell = (slot, tierLabel) => {
+                if (!has(slot)) return `<div class="bay-cell"></div>`;
+                const rec = records.find((x) => String(x.bay) === String(b) && Number(x.slot) === Number(slot));
+                const blocker = !rec ? getBlockingRecord(records, b, slot) : null;
+                const active = rec || blocker;
+                const filled = Boolean(active);
+                const blocked = Boolean(!rec && blocker);
+                const cls = filled ? colorClass(active.size, blocked) : 'bg-white border-slate-300';
+                const title = filled ? `${active.size}${blocked ? ' (pasangan 40 FT)' : ''}${active.number ? ' - ' + active.number : ''}` : `Kosong (${tierLabel})`;
+                const mark = blocked
+                    ? '<svg class="absolute inset-0 w-full h-full text-amber-800/50" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M 15 15 L 85 85 M 85 15 L 15 85" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round"/></svg>'
+                    : '';
+                return `<div class="bay-cell relative border ${cls}" title="${escapeHtml(title)}">${mark}</div>`;
+            };
+            const label = (t) => `<div class="bay-cell flex items-center justify-center text-[10px] sm:text-xs font-semibold text-slate-600">${t}</div>`;
+            const empty = () => `<div class="bay-cell"></div>`;
+
+            // Kolom (kiri->kanan): row 04, row 02, row 01, row 03, label tier
+            // 84: row2=slot2, row1=slot3
+            // 82: row4=slot5, row2=slot6, row1=slot7, row3=slot8
+            // 04: row4=slot9, row2=slot10, row1=slot11, row3=slot12
+            // 02: row4=slot13,row2=slot14,row1=slot15,row3=slot16
+            // AFTER HATCH (khusus): hanya 2 slot di tier 82 -> slot4 = row04, slot3 = row03
+            const display = b === 'AH' ? 'AFTER HATCH'
+                : (b === 13 ? 'BAY 13'
+                : (b === 1 ? 'BAY 01'
+                : `BAY (${String(b - 1).padStart(2,'0')}) ${String(b).padStart(2,'0')}`));
+
+            if (b === 'AH') {
+                return `
+            <section class="flex-1 min-w-0 flex flex-col gap-1">
+                <div class="text-[10px] sm:text-xs font-bold text-slate-800 mb-1 text-center leading-tight">${escapeHtml(display)}</div>
+                <div class="pt-2"></div>
+                <div class="grid grid-cols-5 gap-1">
+                    ${empty()}${empty()}${empty()}${empty()}${empty()}
+                </div>
+                <div class="grid grid-cols-5 gap-1">
+                    ${has(4) ? cell(4,'82') : empty()}${empty()}${empty()}${has(3) ? cell(3,'82') : empty()}${label('82')}
+                </div>
+                <div class="pt-1"></div>
+                <div class="grid grid-cols-5 gap-1">
+                    ${empty()}${empty()}${empty()}${empty()}${empty()}
+                </div>
+                <div class="grid grid-cols-5 gap-1">
+                    ${empty()}${empty()}${empty()}${empty()}${empty()}
+                </div>
+                <div class="grid grid-cols-5 gap-1">
+                    ${label('04')}${empty()}${empty()}${label('03')}${empty()}
+                </div>
+            </section>`;
+            }
+
+            return `
+            <section class="flex-1 min-w-0 flex flex-col gap-1">
+                <div class="text-[10px] sm:text-xs font-bold text-slate-800 mb-1 text-center leading-tight">${escapeHtml(display)}</div>
+                <div class="pt-2"></div>
+                <div class="grid grid-cols-5 gap-1">
+                    ${empty()}${has(2) ? cell(2,'84') : empty()}${has(3) ? cell(3,'84') : empty()}${empty()}${label('84')}
+                </div>
+                <div class="grid grid-cols-5 gap-1">
+                    ${has(5) ? cell(5,'82') : empty()}${has(6) ? cell(6,'82') : empty()}${has(7) ? cell(7,'82') : empty()}${has(8) ? cell(8,'82') : empty()}${label('82')}
+                </div>
+                <div class="pt-1"></div>
+                <div class="grid grid-cols-5 gap-1">
+                    ${has(9) ? cell(9,'04') : empty()}${has(10) ? cell(10,'04') : empty()}${has(11) ? cell(11,'04') : empty()}${has(12) ? cell(12,'04') : empty()}${label('04')}
+                </div>
+                <div class="grid grid-cols-5 gap-1">
+                    ${has(13) ? cell(13,'02') : empty()}${has(14) ? cell(14,'02') : empty()}${has(15) ? cell(15,'02') : empty()}${has(16) ? cell(16,'02') : empty()}${label('02')}
+                </div>
+                <div class="grid grid-cols-5 gap-1">
+                    ${label('04')}${label('02')}${label('01')}${label('03')}${empty()}
+                </div>
+            </section>`;
+        }
+
+        function escapeHtml(v) {
+            return String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+        }
+
+        function computeSummary(records) {
+            const real = records.filter(r => r && r.number);
+            const count20 = real.filter(r => r.size === '20 FT').length;
+            const count21 = real.filter(r => r.size === '21 FT').length;
+            const count40 = real.filter(r => r.size === '40 FT').length;
+            document.getElementById('gpCount20').textContent = count20;
+            document.getElementById('gpCount21').textContent = count21;
+            document.getElementById('gpCount40').textContent = count40;
+            document.getElementById('gpCountTotal').textContent = real.length;
+        }
+
+        function pick(obj, keys, fallback = '') {
+            for (const k of keys) {
+                const v = obj?.[k];
+                if (v !== undefined && v !== null && String(v).trim() !== '') return v;
+            }
+            return fallback;
+        }
+        function fmtDate(v) {
+            if (!v) return '-';
+            const s = String(v).trim();
+            const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+            if (m) return `${m[3]}-${m[2]}-${m[1]}`;
+            const d = new Date(s);
+            if (!Number.isNaN(d.getTime())) {
+                const dd = String(d.getDate()).padStart(2, '0');
+                const mm = String(d.getMonth() + 1).padStart(2, '0');
+                const yy = d.getFullYear();
+                return `${dd}-${mm}-${yy}`;
+            }
+            return s;
+        }
+
+        function setMeta(plan, voyageCtx) {
+            const vctx = voyageCtx || {};
+            const p = plan || {};
+            const ship = pick(p?.voyage?.ship, ['name']) || pick(vctx?.ship, ['name']) || params.get('shipName') || 'PRAKASA PACIFIC';
+            const voyage = pick(p?.voyage, ['voyage_no', 'voyageNo', 'code']) || pick(vctx, ['voyage_no', 'voyageNo', 'code']) || params.get('voyage') || '-';
+            const dateRaw = pick(p, ['stowage_date', 'date', 'plan_date']) || pick(vctx, ['stowage_date', 'date']) || params.get('date') || params.get('stowageDate') || '';
+            const lp = pick(p, ['loading_port', 'loadingPort', 'pol']) || pick(p?.voyage, ['loading_port', 'loadingPort', 'pol']) || pick(vctx, ['loading_port', 'loadingPort', 'pol']) || params.get('loadingPort') || '';
+            const dp = pick(p, ['destination_port', 'destinationPort', 'discharge_port', 'dischargePort', 'pod']) || pick(p?.voyage, ['destination_port', 'destinationPort', 'discharge_port', 'dischargePort', 'pod']) || pick(vctx, ['destination_port', 'destinationPort', 'discharge_port', 'dischargePort', 'pod']) || params.get('destinationPort') || '';
+            const route = [lp, dp].filter(Boolean).join(' -> ');
+
+            document.getElementById('gpShip').textContent = ship || '-';
+            document.getElementById('gpVoyage').textContent = voyage || '-';
+            document.getElementById('gpDate').textContent = fmtDate(dateRaw);
+            document.getElementById('gpLoadingPort').textContent = lp || '-';
+            document.getElementById('gpDestinationPort').textContent = dp || '-';
+            document.getElementById('gpSubtitle').textContent = [ship, voyage && voyage !== '-' ? `Voyage ${voyage}` : null, route || null].filter(Boolean).join(' | ');
+            document.title = `General Plan - ${ship}${voyage && voyage !== '-' ? ' ' + voyage : ''}`;
+        }
+
+        async function load() {
+            const status = document.getElementById('gpStatus');
+            status.textContent = 'Memuat...';
+            status.className = 'text-[11px] font-semibold text-slate-500';
+            try {
+                if (!planId) throw new Error('planId tidak ditemukan. Buka dari halaman PPC lewat tombol General Plan.');
+                const body = await apiRequest(`/plans/${planId}/positions?application_code=${PAGE_CODE}`);
+                const plan = body.data?.plan || body.data?.plan_info || null;
+                let planMeta = plan;
+                if (!planMeta || (!planMeta.voyage && !planMeta.stowage_date)) {
+                    try {
+                        const detail = await apiRequest(`/plans/${planId}?application_code=${PAGE_CODE}`);
+                        planMeta = detail.data || detail.plan || planMeta || {};
+                    } catch (_) { /* ignore */ }
+                }
+
+                // Fallback info voyage/port bila detail plan tidak menyertakannya
+                let voyageCtx = null;
+                const voyageId = pick(planMeta || {}, ['voyage_id', 'voyageId']) || pick(plan || {}, ['voyage_id', 'voyageId']) || params.get('voyageId') || '';
+                if (voyageId) {
+                    try {
+                        const v = await apiRequest(`/voyages/${voyageId}?application_code=${PAGE_CODE}`);
+                        voyageCtx = v.data || v.voyage || v;
+                    } catch (_) { /* ignore */ }
+                }
+
+                const positions = body.data?.positions || [];
+                const records = positions.map((p) => {
+                    const c = p.container || p.containers || {};
+                    return {
+                        bay: fromApiBay(p.bay),
+                        slot: Number(p.slot),
+                        size: normalizeSize(c.size_ft ?? c.feet ?? c.size),
+                        dir40: p.dir40 || null,
+                        number: String(c.container_no || c.number || '')
+                    };
+                });
+                setMeta(planMeta || {}, voyageCtx || {});
+                renderBays(records);
+                computeSummary(records);
+                status.textContent = `Tersinkron - ${records.length} posisi`;
+                status.className = 'text-[11px] font-semibold text-emerald-700';
+            } catch (err) {
+                console.error(err);
+                status.textContent = 'Gagal memuat';
+                status.className = 'text-[11px] font-semibold text-rose-700';
+                document.getElementById('gpBays').innerHTML = `<div class="w-full rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">${escapeHtml(err.message)}</div>`;
+                setMeta({}, {});
+                computeSummary([]);
+            }
+        }
+
+        document.getElementById('gpRefreshBtn').addEventListener('click', load);
+        document.getElementById('gpPrintBtn').addEventListener('click', () => window.print());
+        document.getElementById('gpCloseBtn').addEventListener('click', () => {
+            if (window.opener) window.close();
+            else history.length > 1 ? history.back() : window.close();
+        });
+
+        load();
+    })();
+    </script>
+</body>
+</html>
