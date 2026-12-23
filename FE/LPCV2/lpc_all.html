@@ -10,20 +10,13 @@
         @media print {
             html, body { background: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
             .no-print { display: none !important; }
-            body { padding: 0 !important; gap: 2mm !important; min-height: 0 !important; }
-            .print-shell { box-shadow: none !important; }
-            .print-main { overflow: visible !important; }
-            #gpPlanWrap { min-width: 0 !important; width: 100% !important; }
-            #gpBays { gap: 1mm !important; }
-            #gpBays section { gap: 0.75mm !important; }
-            #gpBays .grid { gap: 0.75mm !important; }
         }
         .bay-cell { aspect-ratio: 1 / 1; }
     </style>
 </head>
 <body class="min-h-screen bg-slate-100 p-3 flex flex-col gap-3">
     <!-- Header -->
-    <header class="print-shell print-header border border-slate-300 bg-white rounded-xl px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-3">
+    <header class="border border-slate-300 bg-white rounded-xl px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-3">
         <div class="min-w-0">
             <p class="text-[11px] font-bold tracking-widest text-sky-700 uppercase">General Plan</p>
             <h1 class="text-lg sm:text-xl font-extrabold text-slate-900 leading-tight">STOWAGE PLAN CONTAINER LPC</h1>
@@ -38,14 +31,14 @@
     </header>
 
     <!-- Main Content -->
-    <main class="print-shell print-main border border-slate-300 bg-white rounded-xl shadow-sm flex-1 min-h-0 p-3 sm:p-4 overflow-auto">
-        <div id="gpPlanWrap" class="print-fit w-full min-w-[1100px]">
-            <div id="gpPlanTop" class="flex items-end justify-between gap-4 mb-3">
+    <main class="border border-slate-300 bg-white rounded-xl shadow-sm flex-1 min-h-0 p-3 sm:p-4 overflow-auto">
+        <div class="w-full min-w-[980px]">
+            <div class="flex items-end justify-between gap-4 mb-3">
                 <div>
                     <p class="text-[10px] font-bold tracking-widest text-slate-500 uppercase">Tampilan penuh plan</p>
                     <p class="text-xs text-slate-500">Cell terisi ditampilkan sebagai warna saja (tanpa nomor kontainer).</p>
                 </div>
-                <div id="gpLegend" class="flex items-center gap-3 text-[10px] font-semibold text-slate-600">
+                <div class="flex items-center gap-3 text-[10px] font-semibold text-slate-600">
                     <span class="inline-flex items-center gap-1.5"><span class="inline-block h-3 w-3 rounded-sm bg-sky-400 border border-sky-500"></span>20 FT</span>
                     <span class="inline-flex items-center gap-1.5"><span class="inline-block h-3 w-3 rounded-sm bg-violet-400 border border-violet-500"></span>21 FT</span>
                     <span class="inline-flex items-center gap-1.5"><span class="inline-block h-3 w-3 rounded-sm bg-amber-400 border border-amber-500"></span>40 FT</span>
@@ -61,11 +54,11 @@
     </main>
 
     <!-- Keterangan / Footer -->
-    <footer class="print-shell print-footer border border-slate-300 bg-white rounded-xl shadow-sm p-4">
-        <div id="gpFooterGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+    <footer class="border border-slate-300 bg-white rounded-xl shadow-sm p-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div class="space-y-1.5 text-sm text-slate-800">
-                <p id="gpKeteranganTitle" class="text-[10px] font-bold tracking-widest text-slate-500 uppercase mb-2">Keterangan</p>
-                <div id="gpMetaGrid" class="grid grid-cols-[160px_1fr] gap-x-2 gap-y-1">
+                <p class="text-[10px] font-bold tracking-widest text-slate-500 uppercase mb-2">Keterangan</p>
+                <div class="grid grid-cols-[160px_1fr] gap-x-2 gap-y-1">
                     <span class="text-slate-500">Tanggal</span><span id="gpDate" class="font-semibold text-slate-900">-</span>
                     <span class="text-slate-500">Kode Voyage</span><span id="gpVoyage" class="font-semibold text-slate-900">-</span>
                     <span class="text-slate-500">Nama Kapal</span><span id="gpShip" class="font-semibold text-slate-900">-</span>
@@ -74,8 +67,8 @@
                 </div>
             </div>
             <div class="space-y-1.5 text-sm text-slate-800">
-                <p id="gpRingkasanTitle" class="text-[10px] font-bold tracking-widest text-slate-500 uppercase mb-2">Ringkasan Muatan</p>
-                <div id="gpSummaryGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <p class="text-[10px] font-bold tracking-widest text-slate-500 uppercase mb-2">Ringkasan Muatan</p>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     <div class="rounded-lg border border-sky-200 bg-sky-50 px-3 py-2">
                         <div class="text-[10px] font-semibold text-sky-700 uppercase">Jumlah 20 FT</div>
                         <div id="gpCount20" class="text-xl font-extrabold text-sky-900">0</div>
@@ -93,7 +86,7 @@
                         <div id="gpCountTotal" class="text-xl font-extrabold text-slate-900">0</div>
                     </div>
                 </div>
-                <p id="gpNote" class="text-[11px] text-slate-500 mt-2">* Warna 40 FT tampil pada 2 bay yang terhubung (pasangan depan/belakang) pada slot yang sama.</p>
+                <p class="text-[11px] text-slate-500 mt-2">* Warna 40 FT tampil pada 2 bay yang terhubung (pasangan depan/belakang) pada slot yang sama.</p>
             </div>
         </div>
     </footer>
@@ -259,7 +252,7 @@
             document.getElementById('gpCountTotal').textContent = real.length;
         }
 
-                function pick(obj, keys, fallback = '') {
+        function pick(obj, keys, fallback = '') {
             for (const k of keys) {
                 const v = obj?.[k];
                 if (v !== undefined && v !== null && String(v).trim() !== '') return v;
@@ -352,7 +345,6 @@
             }
         }
 
-        document.getElementById('gpRefreshBtn').addEventListener('click', load);
         document.getElementById('gpRefreshBtn').addEventListener('click', load);
         document.getElementById('gpPrintBtn').addEventListener('click', () => window.print());
         document.getElementById('gpCloseBtn').addEventListener('click', () => {
