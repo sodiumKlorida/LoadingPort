@@ -1,6 +1,18 @@
 // Event Listeners
 $('printPdfBtn').addEventListener('click', printStowage);
 $('mobilePrintBtn').addEventListener('click', printStowage);
+$('generalPlanBtn')?.addEventListener('click', () => {
+    const params = new URLSearchParams(location.search);
+    const setIf = (k, v) => { const s = String(v ?? '').trim(); if (s) params.set(k, s); };
+    setIf('shipName', $('shipName')?.value);
+    setIf('voyage', $('voyage')?.value);
+    setIf('date', $('stowageDate')?.value);
+    setIf('loadingPort', $('stowageLoadingPort')?.value);
+    setIf('destinationPort', $('stowageDestinationPort')?.value);
+    const url = new URL('../lpc_all.html', location.href);
+    params.forEach((value, key) => url.searchParams.set(key, value));
+    window.open(url.toString(), '_blank');
+});
 $('tabletSidebarBtn')?.addEventListener('click', openMobileSidebar);
 
 // Mode fokus layar penuh untuk pekerjaan lapangan di tablet/ponsel.
