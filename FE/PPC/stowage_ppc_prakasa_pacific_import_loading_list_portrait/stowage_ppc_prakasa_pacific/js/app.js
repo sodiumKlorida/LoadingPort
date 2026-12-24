@@ -35,6 +35,10 @@ if (window.matchMedia('(max-width: 767px)').matches) {
 $('printPdfBtn').addEventListener('click', printStowage);
 $('mobilePrintBtn').addEventListener('click', printStowage);
 $('generalPlanBtn')?.addEventListener('click', () => {
+    if (typeof window.openGeneralPlanOverlay === 'function') {
+        window.openGeneralPlanOverlay();
+        return;
+    }
     const params = new URLSearchParams(location.search);
     const setIf = (k, v) => { const s = String(v ?? '').trim(); if (s) params.set(k, s); };
     setIf('shipName', $('shipName')?.value);
@@ -44,7 +48,8 @@ $('generalPlanBtn')?.addEventListener('click', () => {
     setIf('destinationPort', $('stowageDestinationPort')?.value);
     const url = new URL('ppc_all.html', location.href);
     params.forEach((value, key) => url.searchParams.set(key, value));
-    window.open(url.toString(), '_blank');
+    window.generalPlanWindow = window.open(url.toString(), 'ppc_general_plan');
+    window.generalPlanWindow?.focus();
 });
 $('mobileSidebarBtn').addEventListener('click', openMobileSidebar);
 $('tabletSidebarBtn')?.addEventListener('click', openMobileSidebar);

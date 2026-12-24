@@ -66,6 +66,12 @@
 
   const unwrap = (body) => Array.isArray(body?.data) ? body.data : (body?.data?.data || []);
   window.StowageAPI = {
+    async getPositions(planId = activePlanId) {
+      return apiRequest(`/plans/${planId}/positions?application_code=${PAGE_CODE}`);
+    },
+    getActivePlanId() {
+      return activePlanId;
+    },
     async createContainer(container) {
       const created = await apiRequest(planContainersPath(''), {
         method: 'POST',
@@ -514,6 +520,7 @@
       if (typeof render === 'function') render(true);
       if (typeof updateSummary === 'function') updateSummary();
       if (typeof renderAvailableContainerCards === 'function') renderAvailableContainerCards();
+      if (typeof window.refreshGeneralPlanOverlay === 'function') window.refreshGeneralPlanOverlay();
       setApiStatus(`Sinkron otomatis · ${records.length} posisi`);
     } catch (err) {
       // Polling berjalan terus; jangan memunculkan alert tiap beberapa detik.
@@ -553,6 +560,7 @@
       if (typeof render === 'function') render(false);
       if (typeof updateSummary === 'function') updateSummary();
       if (typeof renderAvailableContainerCards === 'function') renderAvailableContainerCards();
+      if (typeof window.refreshGeneralPlanOverlay === 'function') window.refreshGeneralPlanOverlay();
       setApiStatus(`Terhubung · Voyage ${activeVoyageId} · Plan ${activePlanId} · ${records.length} posisi`);
     } catch (err) {
       setApiStatus(`Gagal memuat plan: ${err.message}`, true);
@@ -734,8 +742,28 @@
       localDirty = false;
       // Biarkan polling mengambil lagi kondisi kanonis setelah save berhasil.
       lastPlanSignature = null;
+      notifyGeneralPlanUpdate();
+      if (typeof window.refreshGeneralPlanOverlay === 'function') window.refreshGeneralPlanOverlay();
     } finally {
       saveInFlight = false;
+    }
+  }
+
+  // Beri tahu General Plan (panel overlay & jendela cetak) agar langsung
+  // menarik posisi lewat AJAX tanpa refresh saat kontainer diletakkan/diubah.
+  function notifyGeneralPlanUpdate() {
+    try {
+      const gpWindow = window.generalPlanWindow;
+      if (gpWindow && !gpWindow.closed) {
+        gpWindow.postMessage({ type: 'PPC_POSITIONS_UPDATED', planId: activePlanId }, '*');
+      }
+    } catch (_) {
+      // Fallback ke storage event + polling bila postMessage tidak tersedia.
+    }
+    try {
+      localStorage.setItem('lpc_general_plan_sync', JSON.stringify({ planId: activePlanId, at: Date.now() }));
+    } catch (_) {
+      // localStorage mungkin tidak tersedia pada konteks file://.
     }
   }
 
@@ -769,6 +797,8 @@
     if (typeof updateSummary === 'function') updateSummary();
     if (typeof renderAvailableContainerCards === 'function') renderAvailableContainerCards();
     setApiStatus(`Bay Content dikosongkan dari plan ${activePlanId}.`);
+    notifyGeneralPlanUpdate();
+    if (typeof window.refreshGeneralPlanOverlay === 'function') window.refreshGeneralPlanOverlay();
     return body;
   };
 
@@ -777,6 +807,8 @@
     await waitForPendingSave();
     const body = await apiRequest(planContainersPath('/reset'), { method: 'DELETE' });
     setApiStatus(`Semua kontainer plan ${activePlanId} dikosongkan.`);
+    notifyGeneralPlanUpdate();
+    if (typeof window.refreshGeneralPlanOverlay === 'function') window.refreshGeneralPlanOverlay();
     return body;
   };
 

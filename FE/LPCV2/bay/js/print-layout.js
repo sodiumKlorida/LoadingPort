@@ -1,5 +1,6 @@
 // Print renderer: seluruh Bay dalam satu halaman A4 bila memungkinkan.
 // Portrait: grid 2 kolom per Cargo Hold. Landscape: grid 4 kolom per Cargo Hold.
+// Urutan cetak: CARGO HOLD 1 BAY 01 → BAY 15 (ascending, sesuai urutan hold).
 (() => {
   const getBayNumber = (panel) => {
     const raw = panel?.dataset?.bayPanel || panel?.id?.replace('panel-', '') || '';
@@ -14,7 +15,7 @@
 
     document.getElementById('printPages')?.remove();
     const panels = Array.from(source.querySelectorAll('.bay-panel'))
-      .sort((a, b) => getBayNumber(b) - getBayNumber(a));
+      .sort((a, b) => getBayNumber(a) - getBayNumber(b));
     if (!panels.length) return;
 
     // Petakan nomor Bay ke Cargo Hold sesuai data yang dipakai tampilan web.
